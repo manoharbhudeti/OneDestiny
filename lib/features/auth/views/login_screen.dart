@@ -119,7 +119,7 @@ class _LoginScreenState extends State<LoginScreen> {
       setState(() => _loading = false);
 
       if (res.success && res.data != null && res.data!.isNotEmpty) {
-        _showSnack(res.message.isNotEmpty ? res.message : 'OTP sent successfully!');
+        _showSnack('OTP sent successfully!');
         Navigator.push(
           context,
           MaterialPageRoute(

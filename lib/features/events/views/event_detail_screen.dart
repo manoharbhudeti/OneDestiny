@@ -626,7 +626,7 @@ class _CandidateVendorCard extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                // Vendor Image with Rating Badge
+                // Vendor Image
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: SizedBox(
@@ -684,13 +684,6 @@ class _CandidateVendorCard extends StatelessWidget {
                                 color: isDark ? AppColors.accentGold : AppColors.primaryBurgundy,
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Icon(Icons.star, size: 12, color: Colors.amber.shade700),
-                          const SizedBox(width: 2),
-                          Text(
-                            vendor.rating.toStringAsFixed(1),
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
                           ),
                         ],
                       ),

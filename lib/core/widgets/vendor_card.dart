@@ -140,43 +140,6 @@ class _VendorCardState extends State<VendorCard> with SingleTickerProviderStateM
                   ),
                 ),
 
-                // Rating Tag (Top Left)
-                Positioned(
-                  top: 10,
-                  left: 10,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: (isDark ? Colors.black : Colors.white).withValues(alpha: 0.9),
-                      borderRadius: BorderRadius.circular(10),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.1),
-                          blurRadius: 4,
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.star_rounded,
-                          size: 14,
-                          color: AppColors.accentGold,
-                        ),
-                        const SizedBox(width: 3),
-                        Text(
-                          widget.vendor.rating.toStringAsFixed(1),
-                          style: AppTypography.description(context).copyWith(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
                 // Favorite Button (Top Right)
                 Positioned(
                   top: 10,

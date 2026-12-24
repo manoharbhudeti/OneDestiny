@@ -6,17 +6,15 @@ import '../theme/app_typography.dart';
 import 'booking_calendar_widget.dart';
 
 /// Comprehensive filter and sorting bottom sheet supporting Price,
-/// Minimum Rating, Sorting, and Day/Date Availability criteria.
+/// Sorting, and Day/Date Availability criteria.
 class VendorFilterBottomSheet extends StatefulWidget {
   final double currentMinPrice;
   final double currentMaxPrice;
-  final double currentMinRating;
   final String currentSortBy;
   final DateTime? currentSelectedDate;
   final Function({
     required double minPrice,
     required double maxPrice,
-    required double minRating,
     required String sortBy,
     DateTime? selectedDate,
   }) onApply;
@@ -26,7 +24,6 @@ class VendorFilterBottomSheet extends StatefulWidget {
     super.key,
     required this.currentMinPrice,
     required this.currentMaxPrice,
-    required this.currentMinRating,
     required this.currentSortBy,
     this.currentSelectedDate,
     required this.onApply,
@@ -39,7 +36,6 @@ class VendorFilterBottomSheet extends StatefulWidget {
 
 class _VendorFilterBottomSheetState extends State<VendorFilterBottomSheet> {
   late RangeValues _priceRange;
-  late double _selectedMinRating;
   late String _selectedSortBy;
   DateTime? _selectedDate;
   bool _showCalendar = false;
@@ -48,7 +44,6 @@ class _VendorFilterBottomSheetState extends State<VendorFilterBottomSheet> {
   void initState() {
     super.initState();
     _priceRange = RangeValues(widget.currentMinPrice, widget.currentMaxPrice);
-    _selectedMinRating = widget.currentMinRating;
     _selectedSortBy = widget.currentSortBy;
     _selectedDate = widget.currentSelectedDate;
 
@@ -342,44 +337,9 @@ class _VendorFilterBottomSheetState extends State<VendorFilterBottomSheet> {
 
             const SizedBox(height: 14),
 
-            // ==========================================
-            // 3. MINIMUM RATING
-            // ==========================================
-            Text(
-              'Minimum Rating',
-              style: AppTypography.subtitle(context).copyWith(fontSize: 14, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [0.0, 4.0, 4.5, 4.8].map((rating) {
-                  final isSelected = _selectedMinRating == rating;
-                  final label = rating == 0.0 ? 'Any' : '$rating★ & up';
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(label),
-                      selected: isSelected,
-                      selectedColor: AppColors.accentGold,
-                      labelStyle: TextStyle(
-                        color: isSelected ? Colors.black : (isDark ? Colors.white : Colors.black87),
-                        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                        fontSize: 12,
-                      ),
-                      onSelected: (selected) {
-                        if (selected) setState(() => _selectedMinRating = rating);
-                      },
-                    ),
-                  );
-                }).toList(),
-              ),
-            ),
-
-            const SizedBox(height: 14),
 
             // ==========================================
-            // 4. SORT BY
+            // 3. SORT BY
             // ==========================================
             Text(
               'Sort By',
@@ -393,7 +353,6 @@ class _VendorFilterBottomSheetState extends State<VendorFilterBottomSheet> {
                 _sortChip('popular', 'Recommended'),
                 _sortChip('price_low_high', 'Price: Low to High'),
                 _sortChip('price_high_low', 'Price: High to Low'),
-                _sortChip('rating_high', 'Top Rated'),
               ],
             ),
 
@@ -410,7 +369,6 @@ class _VendorFilterBottomSheetState extends State<VendorFilterBottomSheet> {
                   widget.onApply(
                     minPrice: _priceRange.start,
                     maxPrice: _priceRange.end,
-                    minRating: _selectedMinRating,
                     sortBy: _selectedSortBy,
                     selectedDate: _selectedDate,
                   );

@@ -2,8 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:one_destiny_customer_app/core/models/vendor_model.dart';
 import 'package:one_destiny_customer_app/core/models/vendor_detail_models.dart';
-import 'package:one_destiny_customer_app/core/models/booking_model.dart';
-import 'package:one_destiny_customer_app/core/network/api_response.dart';
 import 'package:one_destiny_customer_app/core/state/app_state.dart';
 
 void main() {
@@ -16,7 +14,6 @@ void main() {
         'businessName': 'Grand Moments Photography',
         'categoryName': 'Photography',
         'baseLocation': 'Hyderabad',
-        'averageRating': 4.9,
         'startingPrice': 30000.0,
         'bookingStatus': 'Pending',
         'bookingId': 55,
@@ -38,7 +35,6 @@ void main() {
         'businessName': 'Royal Decor',
         'categoryName': 'Decorators',
         'baseLocation': 'Bangalore',
-        'averageRating': 4.7,
         'startingPrice': 50000.0,
         'bookingStatus': 'Confirmed',
         'bookingId': 72,
@@ -58,7 +54,6 @@ void main() {
         'businessName': 'Star Caterers',
         'categoryName': 'Catering',
         'baseLocation': 'Chennai',
-        'averageRating': 4.5,
         'startingPrice': 400.0,
         'bookingStatus': null,
         'bookingId': null,
@@ -78,7 +73,6 @@ void main() {
         'businessName': 'DJ Nights',
         'categoryName': 'DJ & Sound',
         'baseLocation': 'Goa',
-        'averageRating': 4.6,
         'startingPrice': 15000.0,
         'bookingStatus': 'Cancelled',
         'bookingId': 80,
@@ -97,7 +91,6 @@ void main() {
         id: '1',
         name: 'V1',
         category: 'Cat',
-        rating: 4.5,
         distanceKm: 2.0,
         startingPrice: 1000.0,
         location: 'Loc',
@@ -126,8 +119,6 @@ void main() {
         'categoryName': 'Florist',
         'description': 'Beautiful florals',
         'startingPrice': 15000.0,
-        'averageRating': 4.8,
-        'totalReviews': 24,
         'baseLocation': 'Mumbai',
         'coverImageUrl': 'https://example.com/cover.jpg',
         'bookingStatus': 'Pending',
@@ -160,7 +151,6 @@ void main() {
         id: '999',
         name: 'Booked Vendor',
         category: 'Music',
-        rating: 4.8,
         distanceKm: 3.0,
         startingPrice: 20000.0,
         location: 'Delhi',

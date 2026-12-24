@@ -2,7 +2,6 @@ class VendorModel {
   final String id;
   final String name;
   final String category;
-  final double rating;
   final double distanceKm;
   final double startingPrice;
   final String location;
@@ -19,7 +18,6 @@ class VendorModel {
     required this.id,
     required this.name,
     required this.category,
-    required this.rating,
     required this.distanceKm,
     required this.startingPrice,
     required this.location,
@@ -66,9 +64,6 @@ class VendorModel {
       id: json['id']?.toString() ?? '',
       name: json['businessName']?.toString() ?? json['name']?.toString() ?? '',
       category: json['categoryName']?.toString() ?? json['category']?.toString() ?? 'General',
-      rating: (json['averageRating'] as num?)?.toDouble() ??
-          (json['rating'] as num?)?.toDouble() ??
-          4.8,
       distanceKm: (json['distanceKm'] as num?)?.toDouble() ?? 2.5,
       startingPrice: (json['startingPrice'] as num?)?.toDouble() ?? 0.0,
       location: json['baseLocation']?.toString() ?? json['location']?.toString() ?? 'India',
@@ -90,7 +85,6 @@ class VendorModel {
       'id': id,
       'name': name,
       'category': category,
-      'rating': rating,
       'distanceKm': distanceKm,
       'startingPrice': startingPrice,
       'location': location,
@@ -109,7 +103,6 @@ class VendorModel {
     String? id,
     String? name,
     String? category,
-    double? rating,
     double? distanceKm,
     double? startingPrice,
     String? location,
@@ -126,7 +119,6 @@ class VendorModel {
       id: id ?? this.id,
       name: name ?? this.name,
       category: category ?? this.category,
-      rating: rating ?? this.rating,
       distanceKm: distanceKm ?? this.distanceKm,
       startingPrice: startingPrice ?? this.startingPrice,
       location: location ?? this.location,

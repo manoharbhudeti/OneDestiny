@@ -58,8 +58,8 @@ class PermissionDeniedWidget extends StatelessWidget {
       PermissionDeniedWidget(
         title: isCamera ? 'Camera Access Required' : 'Photos Access Required',
         description: isPermanentlyDenied
-            ? 'Please grant photo access in device settings to upload review photos and update your profile.'
-            : 'Access is needed to pick celebration portfolio images and upload verified review photos.',
+            ? 'Please grant photo access in device settings to update your profile photo.'
+            : 'Access is needed to choose photos from your gallery.',
         icon: isCamera ? Icons.camera_alt_outlined : Icons.photo_library_outlined,
         isPermanentlyDenied: isPermanentlyDenied,
         onDismiss: onDismiss,

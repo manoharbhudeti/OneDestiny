@@ -108,36 +108,6 @@ class TrendingVendorCard extends StatelessWidget {
                   ),
                 ),
 
-                // Rating & Review Count Badge
-                Positioned(
-                  top: 10,
-                  right: 10,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: (isDark ? Colors.black : Colors.white).withValues(alpha: 0.9),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.star_rounded,
-                          size: 13,
-                          color: AppColors.accentGold,
-                        ),
-                        const SizedBox(width: 3),
-                        Text(
-                          '${vendor.rating.toStringAsFixed(1)} (120+)',
-                          style: AppTypography.description(context).copyWith(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
               ],
             ),
 

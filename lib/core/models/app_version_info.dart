@@ -140,7 +140,6 @@ class AppVersionInfo {
       DeveloperInfo(name: 'Datta', role: 'Developer'),
     ],
     releaseNotes: [
-      'Added Ratings & Reviews',
       'Improved Notification Center',
       'Added Help & Policies',
       'Improved application performance',

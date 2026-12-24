@@ -8,7 +8,6 @@ import '../models/event_model.dart';
 import '../models/flash_card_model.dart';
 import '../models/help_policy_model.dart';
 import '../models/notification_model.dart';
-import '../models/review_model.dart';
 import '../models/service_model.dart';
 import '../models/user_profile_model.dart';
 import '../models/vendor_detail_models.dart';
@@ -31,7 +30,6 @@ abstract class AppRepository {
     String? city,
     double? minPrice,
     double? maxPrice,
-    double? minRating,
     String? sortBy,
     int page = 1,
     int pageSize = 20,
@@ -39,7 +37,6 @@ abstract class AppRepository {
   Future<VendorFullProfile?> getVendorProfile(int vendorId);
   Future<List<VendorServiceItem>> getVendorServices(int vendorId);
   Future<List<VendorPortfolioItem>> getVendorPortfolio(int vendorId);
-  Future<List<VendorReviewItem>> getVendorReviews(int vendorId);
   Future<ApiResponse<String>> sendVendorInquiry({
     required int vendorId,
     required String message,
@@ -56,11 +53,6 @@ abstract class AppRepository {
     String? notes,
     int? guestCount,
     double? budget,
-  });
-  Future<ApiResponse<VendorReviewItem>> submitVendorReview({
-    required int vendorId,
-    required int rating,
-    required String comment,
   });
   Future<List<BookingModel>> getBookings();
   Future<BookingModel?> getBookingDetail(int bookingId);
@@ -80,7 +72,6 @@ abstract class AppRepository {
     required String email,
     String? mobile,
   });
-  List<ReviewModel> getReviews();
   List<NotificationModel> getNotifications();
   List<FaqItem> getFaqs();
   List<CancellationTier> getCancellationTiers();
@@ -152,7 +143,6 @@ class ApiAppRepository implements AppRepository {
     String? city,
     double? minPrice,
     double? maxPrice,
-    double? minRating,
     String? sortBy,
     int page = 1,
     int pageSize = 20,
@@ -180,9 +170,6 @@ class ApiAppRepository implements AppRepository {
       }
       if (maxPrice != null && maxPrice < 500000) {
         queryParams['maxPrice'] = maxPrice.toString();
-      }
-      if (minRating != null && minRating > 0) {
-        queryParams['minRating'] = minRating.toString();
       }
       if (sortBy != null) {
         queryParams['sortBy'] = sortBy;
@@ -271,28 +258,6 @@ class ApiAppRepository implements AppRepository {
       return res.data!;
     }
     throw StateError('Unable to load vendor portfolio');
-  }
-
-  @override
-  Future<List<VendorReviewItem>> getVendorReviews(int vendorId) async {
-    try {
-      final res = await ApiService.instance.get<List<VendorReviewItem>>(
-        url: ApiConfig.clientVendorReviews(vendorId),
-        fromJsonT: (json) {
-          if (json is List) {
-            return json.map((e) => VendorReviewItem.fromJson(e as Map<String, dynamic>)).toList();
-          }
-          return <VendorReviewItem>[];
-        },
-        requiresAuth: false,
-      );
-      if (res.success && res.data != null) {
-        return res.data!;
-      }
-    } catch (e) {
-      debugPrint('[ApiAppRepository getVendorReviews Error] $e');
-    }
-    return [];
   }
 
   @override
@@ -386,23 +351,6 @@ class ApiAppRepository implements AppRepository {
     }
 
     return response;
-  }
-
-  @override
-  Future<ApiResponse<VendorReviewItem>> submitVendorReview({
-    required int vendorId,
-    required int rating,
-    required String comment,
-  }) async {
-    return await ApiService.instance.post<VendorReviewItem>(
-      url: ApiConfig.clientVendorReview(vendorId),
-      body: {
-        'rating': rating,
-        'comment': comment,
-      },
-      fromJsonT: (json) => VendorReviewItem.fromJson(json as Map<String, dynamic>),
-      requiresAuth: true,
-    );
   }
 
   @override
@@ -639,9 +587,6 @@ class ApiAppRepository implements AppRepository {
   }
 
   @override
-  List<ReviewModel> getReviews() => List<ReviewModel>.of(MockData.reviews);
-
-  @override
   List<NotificationModel> getNotifications() => List<NotificationModel>.of(MockData.notifications);
 
   @override
@@ -685,7 +630,6 @@ class MockAppRepository implements AppRepository {
     String? city,
     double? minPrice,
     double? maxPrice,
-    double? minRating,
     String? sortBy,
     int page = 1,
     int pageSize = 20,
@@ -702,9 +646,6 @@ class MockAppRepository implements AppRepository {
   @override
   Future<List<VendorPortfolioItem>> getVendorPortfolio(int vendorId) async =>
       MockData.getPortfolioForVendor(vendorId.toString());
-
-  @override
-  Future<List<VendorReviewItem>> getVendorReviews(int vendorId) async => [];
 
   @override
   Future<ApiResponse<String>> sendVendorInquiry({
@@ -737,23 +678,6 @@ class MockAppRepository implements AppRepository {
         amount: '₹50,000',
         status: 'REQUESTED',
         imageUrl: 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=200&q=80',
-      ),
-    );
-  }
-
-  @override
-  Future<ApiResponse<VendorReviewItem>> submitVendorReview({
-    required int vendorId,
-    required int rating,
-    required String comment,
-  }) async {
-    return ApiResponse.ok(
-      VendorReviewItem(
-        id: 1,
-        clientName: 'Client',
-        rating: rating.toDouble(),
-        comment: comment,
-        createdAt: 'Just now',
       ),
     );
   }
@@ -870,9 +794,6 @@ class MockAppRepository implements AppRepository {
       ),
     ];
   }
-
-  @override
-  List<ReviewModel> getReviews() => List<ReviewModel>.of(MockData.reviews);
 
   @override
   List<NotificationModel> getNotifications() => List<NotificationModel>.of(MockData.notifications);

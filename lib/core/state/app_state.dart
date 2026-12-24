@@ -13,7 +13,6 @@ import '../models/event_model.dart';
 import '../models/flash_card_model.dart';
 import '../models/help_policy_model.dart';
 import '../models/notification_model.dart';
-import '../models/review_model.dart';
 import '../models/service_model.dart';
 import '../models/user_profile_model.dart';
 import '../models/vendor_detail_models.dart';
@@ -39,7 +38,6 @@ class AppState extends ChangeNotifier {
     );
     _bookings = [];
     _conversations = [];
-    _reviews = _repository.getReviews();
     _notifications = _repository.getNotifications();
     _faqs = _repository.getFaqs();
     _cancellationTiers = _repository.getCancellationTiers();
@@ -66,7 +64,6 @@ class AppState extends ChangeNotifier {
   );
   List<BookingModel> _bookings = [];
   List<ChatConversationModel> _conversations = [];
-  List<ReviewModel> _reviews = [];
   List<NotificationModel> _notifications = [];
   List<FaqItem> _faqs = [];
   List<CancellationTier> _cancellationTiers = [];
@@ -93,14 +90,12 @@ class AppState extends ChangeNotifier {
   // Home Filter Parameters
   double _homeMinPrice = 0.0;
   double _homeMaxPrice = 500000.0;
-  double _homeMinRating = 0.0;
   String _homeSortBy = 'popular';
   DateTime? _homeSelectedDate;
 
   // Explore Filter Parameters
   double _exploreMinPrice = 0.0;
   double _exploreMaxPrice = 500000.0;
-  double _exploreMinRating = 0.0;
   String _exploreSortBy = 'popular';
   DateTime? _exploreSelectedDate;
 
@@ -145,10 +140,6 @@ class AppState extends ChangeNotifier {
   List<CancellationTier> get cancellationTiers => List.unmodifiable(_cancellationTiers);
   List<PolicySection> get policySections => List.unmodifiable(_policySections);
 
-  List<ReviewModel> reviewsForVendor(String vendorId) {
-    return List.unmodifiable(_reviews.where((r) => r.vendorId == vendorId).toList());
-  }
-
   void markNotificationAsRead(String notificationId) {
     _notifications = _notifications.map((n) {
       if (n.id == notificationId) {
@@ -179,12 +170,10 @@ class AppState extends ChangeNotifier {
   DateTime? get homeSelectedDate => _homeSelectedDate;
   double get homeMinPrice => _homeMinPrice;
   double get homeMaxPrice => _homeMaxPrice;
-  double get homeMinRating => _homeMinRating;
   String get homeSortBy => _homeSortBy;
   bool get isHomeFilterActive =>
       _homeMinPrice > 0 ||
       _homeMaxPrice < 500000 ||
-      _homeMinRating > 0 ||
       _homeSortBy != 'popular' ||
       _homeSelectedDate != null;
 
@@ -192,12 +181,10 @@ class AppState extends ChangeNotifier {
   DateTime? get exploreSelectedDate => _exploreSelectedDate;
   double get exploreMinPrice => _exploreMinPrice;
   double get exploreMaxPrice => _exploreMaxPrice;
-  double get exploreMinRating => _exploreMinRating;
   String get exploreSortBy => _exploreSortBy;
   bool get isExploreFilterActive =>
       _exploreMinPrice > 0 ||
       _exploreMaxPrice < 500000 ||
-      _exploreMinRating > 0 ||
       _exploreSortBy != 'popular' ||
       _exploreSelectedDate != null;
 
@@ -229,17 +216,14 @@ class AppState extends ChangeNotifier {
       final matchesQuery = _matchesQuery(vendor, _homeSearchQuery);
       final matchesCat = _matchesCategoryId(vendor, _homeSelectedCategoryId);
       final matchesPrice = vendor.startingPrice >= _homeMinPrice && vendor.startingPrice <= _homeMaxPrice;
-      final matchesRating = vendor.rating >= _homeMinRating;
       final matchesDate = vendor.isAvailableOnDate(_homeSelectedDate);
-      return matchesQuery && matchesCat && matchesPrice && matchesRating && matchesDate;
+      return matchesQuery && matchesCat && matchesPrice && matchesDate;
     }).toList();
 
     if (_homeSortBy == 'price_low_high') {
       list.sort((a, b) => a.startingPrice.compareTo(b.startingPrice));
     } else if (_homeSortBy == 'price_high_low') {
       list.sort((a, b) => b.startingPrice.compareTo(a.startingPrice));
-    } else if (_homeSortBy == 'rating_high') {
-      list.sort((a, b) => b.rating.compareTo(a.rating));
     }
     return List.unmodifiable(list);
   }
@@ -252,17 +236,14 @@ class AppState extends ChangeNotifier {
       final matchesQuery = _matchesQuery(vendor, _exploreSearchQuery);
       final matchesCat = _matchesCategoryName(vendor, _exploreSelectedCategory);
       final matchesPrice = vendor.startingPrice >= _exploreMinPrice && vendor.startingPrice <= _exploreMaxPrice;
-      final matchesRating = vendor.rating >= _exploreMinRating;
       final matchesDate = vendor.isAvailableOnDate(_exploreSelectedDate);
-      return matchesQuery && matchesCat && matchesPrice && matchesRating && matchesDate;
+      return matchesQuery && matchesCat && matchesPrice && matchesDate;
     }).toList();
 
     if (_exploreSortBy == 'price_low_high') {
       list.sort((a, b) => a.startingPrice.compareTo(b.startingPrice));
     } else if (_exploreSortBy == 'price_high_low') {
       list.sort((a, b) => b.startingPrice.compareTo(a.startingPrice));
-    } else if (_exploreSortBy == 'rating_high') {
-      list.sort((a, b) => b.rating.compareTo(a.rating));
     }
     return List.unmodifiable(list);
   }
@@ -432,13 +413,11 @@ class AppState extends ChangeNotifier {
   void applyHomeFilters({
     required double minPrice,
     required double maxPrice,
-    required double minRating,
     required String sortBy,
     DateTime? selectedDate,
   }) {
     _homeMinPrice = minPrice;
     _homeMaxPrice = maxPrice;
-    _homeMinRating = minRating;
     _homeSortBy = sortBy;
     _homeSelectedDate = selectedDate;
     notifyListeners();
@@ -447,7 +426,6 @@ class AppState extends ChangeNotifier {
   void resetHomeFilters() {
     _homeMinPrice = 0.0;
     _homeMaxPrice = 500000.0;
-    _homeMinRating = 0.0;
     _homeSortBy = 'popular';
     _homeSelectedDate = null;
     notifyListeners();
@@ -461,13 +439,11 @@ class AppState extends ChangeNotifier {
   void applyExploreFilters({
     required double minPrice,
     required double maxPrice,
-    required double minRating,
     required String sortBy,
     DateTime? selectedDate,
   }) {
     _exploreMinPrice = minPrice;
     _exploreMaxPrice = maxPrice;
-    _exploreMinRating = minRating;
     _exploreSortBy = sortBy;
     _exploreSelectedDate = selectedDate;
     notifyListeners();
@@ -476,7 +452,6 @@ class AppState extends ChangeNotifier {
   void resetExploreFilters() {
     _exploreMinPrice = 0.0;
     _exploreMaxPrice = 500000.0;
-    _exploreMinRating = 0.0;
     _exploreSortBy = 'popular';
     _exploreSelectedDate = null;
     notifyListeners();

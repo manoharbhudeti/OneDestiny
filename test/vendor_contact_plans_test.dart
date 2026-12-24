@@ -59,6 +59,8 @@ void main() {
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
     await tester.pumpAndSettle();
     expect(find.text('WhatsApp'), findsOneWidget);
+    expect(find.text('Customer Reviews'), findsNothing);
+    expect(find.byIcon(Icons.star_rounded), findsNothing);
     expect(find.text('Wedding day · Gold'), findsOneWidget);
     expect(find.text('₹25000'), findsOneWidget);
     expect(find.textContaining('• Prints'), findsOneWidget);

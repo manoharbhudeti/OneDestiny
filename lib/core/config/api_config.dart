@@ -58,14 +58,10 @@ class ApiConfig {
       '$_baseUrl/api/client/vendors/$id/services';
   static String clientVendorPortfolio(int id) =>
       '$_baseUrl/api/client/vendors/$id/portfolio';
-  static String clientVendorReviews(int id) =>
-      '$_baseUrl/api/client/vendors/$id/reviews';
   static String clientVendorInquire(int id) =>
       '$_baseUrl/api/client/vendors/$id/inquire';
   static String clientVendorBook(int id) =>
       '$_baseUrl/api/client/vendors/$id/book';
-  static String clientVendorReview(int id) =>
-      '$_baseUrl/api/client/vendors/$id/review';
 
   // Client Bookings
   static String get clientBookings => '$_baseUrl/api/client/bookings';

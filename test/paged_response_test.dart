@@ -13,7 +13,6 @@ void main() {
             'businessName': 'Shutter Stories',
             'categoryName': 'Wedding Photography',
             'baseLocation': 'Mumbai, Maharashtra',
-            'averageRating': 4.8,
             'startingPrice': 25000.0,
           },
           {
@@ -21,7 +20,6 @@ void main() {
             'businessName': 'Sri photography',
             'categoryName': 'Wedding Photography',
             'baseLocation': 'Kakinada, Andhra Pradesh',
-            'averageRating': 0.0,
             'startingPrice': 45000.0,
           },
         ],

@@ -4,7 +4,6 @@ import '../models/event_model.dart';
 import '../models/flash_card_model.dart';
 import '../models/help_policy_model.dart';
 import '../models/notification_model.dart';
-import '../models/review_model.dart';
 import '../models/service_model.dart';
 import '../models/vendor_detail_models.dart';
 import '../models/vendor_model.dart';
@@ -120,7 +119,6 @@ class MockData {
       id: 'v_1',
       name: 'Lens & Light Studio',
       category: 'Photography',
-      rating: 4.9,
       distanceKm: 2.0,
       startingPrice: 18000,
       location: 'Hyderabad',
@@ -132,7 +130,6 @@ class MockData {
       id: 'v_2',
       name: 'Aura Stage Decorators',
       category: 'Decoration',
-      rating: 4.8,
       distanceKm: 3.5,
       startingPrice: 25000,
       location: 'Hyderabad',
@@ -143,7 +140,6 @@ class MockData {
       id: 'v_3',
       name: 'Royal Culinary Caterers',
       category: 'Catering',
-      rating: 4.9,
       distanceKm: 1.8,
       startingPrice: 32000,
       location: 'Hyderabad',
@@ -154,7 +150,6 @@ class MockData {
       id: 'v_4',
       name: 'Glamour Touch Makeup',
       category: 'Makeup',
-      rating: 4.7,
       distanceKm: 4.1,
       startingPrice: 12000,
       location: 'Hyderabad',
@@ -165,7 +160,6 @@ class MockData {
       id: 'v_5',
       name: 'Sonic Bass DJ & Sound',
       category: 'DJ',
-      rating: 4.8,
       distanceKm: 5.0,
       startingPrice: 15000,
       location: 'Hyderabad',
@@ -176,7 +170,6 @@ class MockData {
       id: 'v_6',
       name: 'Floral Symphony',
       category: 'Flowers',
-      rating: 4.9,
       distanceKm: 2.4,
       startingPrice: 10000,
       location: 'Hyderabad',
@@ -190,7 +183,6 @@ class MockData {
       id: 'tv_1',
       name: 'Destiny Grand Wedding Planners',
       category: 'Wedding Planning',
-      rating: 5.0,
       distanceKm: 1.2,
       startingPrice: 150000,
       location: 'Hyderabad',
@@ -203,7 +195,6 @@ class MockData {
       id: 'tv_2',
       name: 'Imperial Palace & Lawns',
       category: 'Venue',
-      rating: 4.9,
       distanceKm: 4.5,
       startingPrice: 95000,
       location: 'Hyderabad',
@@ -215,69 +206,12 @@ class MockData {
       id: 'tv_3',
       name: 'Velocity Luxury Event Cars',
       category: 'Cars',
-      rating: 4.8,
       distanceKm: 3.0,
       startingPrice: 22000,
       location: 'Hyderabad',
       imageUrl: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80',
       isTrending: true,
       blockedDates: const [], // Always available
-    ),
-  ];
-
-  static const List<ReviewModel> reviews = [
-    ReviewModel(
-      id: 'rev_1',
-      vendorId: 'tv_1',
-      userName: 'Ananya Sharma',
-      userAvatarUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&q=80',
-      rating: 5.0,
-      date: 'Aug 14, 2026',
-      reviewText: 'Destiny Grand organized our wedding reception flawlessly! The stage floral arrangements and lighting were breathtaking. Highly recommend their VIP package.',
-      photos: [
-        'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=800&q=80',
-      ],
-      isVerifiedBooking: true,
-    ),
-    ReviewModel(
-      id: 'rev_2',
-      vendorId: 'tv_1',
-      userName: 'Vikram Reddy',
-      userAvatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
-      rating: 5.0,
-      date: 'Jul 28, 2026',
-      reviewText: 'Extremely professional team. They managed 500+ guests without a single hiccup. Punctual, courteous, and high attention to detail.',
-      photos: [
-        'https://images.unsplash.com/photo-1545232979-fbf5963d13a2?auto=format&fit=crop&w=800&q=80',
-      ],
-      isVerifiedBooking: true,
-    ),
-    ReviewModel(
-      id: 'rev_3',
-      vendorId: 'v_1',
-      userName: 'Rohan Mehta',
-      userAvatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80',
-      rating: 4.9,
-      date: 'Aug 02, 2026',
-      reviewText: 'Lens & Light Studio captured our pre-wedding and main event photography beautifully. The album quality and cinematic teaser were outstanding!',
-      photos: [
-        'https://images.unsplash.com/photo-1537633552985-df8429e8048b?auto=format&fit=crop&w=800&q=80',
-      ],
-      isVerifiedBooking: true,
-    ),
-    ReviewModel(
-      id: 'rev_4',
-      vendorId: 'v_3',
-      userName: 'Priya Verma',
-      userAvatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
-      rating: 4.8,
-      date: 'Jul 19, 2026',
-      reviewText: 'Royal Culinary Caterers provided extraordinary North Indian & South Indian fusion items. All guests praised the live counters and dessert display.',
-      photos: [
-        'https://images.unsplash.com/photo-1555244162-803834f70033?auto=format&fit=crop&w=800&q=80',
-      ],
-      isVerifiedBooking: true,
     ),
   ];
 

@@ -192,14 +192,12 @@ class _ExploreScreenState extends State<ExploreScreen> with AutomaticKeepAliveCl
         return VendorFilterBottomSheet(
           currentMinPrice: appState.exploreMinPrice,
           currentMaxPrice: appState.exploreMaxPrice,
-          currentMinRating: appState.exploreMinRating,
           currentSortBy: appState.exploreSortBy,
           currentSelectedDate: appState.exploreSelectedDate,
-          onApply: ({required minPrice, required maxPrice, required minRating, required sortBy, selectedDate}) {
+          onApply: ({required minPrice, required maxPrice, required sortBy, selectedDate}) {
             appState.applyExploreFilters(
               minPrice: minPrice,
               maxPrice: maxPrice,
-              minRating: minRating,
               sortBy: sortBy,
               selectedDate: selectedDate,
             );

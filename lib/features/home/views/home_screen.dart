@@ -239,7 +239,7 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
 
               const SizedBox(height: 22),
 
-              // Compact Top Vendors Section with Ratings & Verified Badges
+              // Compact Top Vendors Section with Verified Badges
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Row(
@@ -411,14 +411,12 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
         return VendorFilterBottomSheet(
           currentMinPrice: appState.homeMinPrice,
           currentMaxPrice: appState.homeMaxPrice,
-          currentMinRating: appState.homeMinRating,
           currentSortBy: appState.homeSortBy,
           currentSelectedDate: appState.homeSelectedDate,
-          onApply: ({required minPrice, required maxPrice, required minRating, required sortBy, selectedDate}) {
+          onApply: ({required minPrice, required maxPrice, required sortBy, selectedDate}) {
             appState.applyHomeFilters(
               minPrice: minPrice,
               maxPrice: maxPrice,
-              minRating: minRating,
               sortBy: sortBy,
               selectedDate: selectedDate,
             );

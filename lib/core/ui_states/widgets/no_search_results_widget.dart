@@ -25,7 +25,7 @@ class NoSearchResultsWidget extends StatelessWidget {
       'Try searching with a broader keyword',
       'Select a different celebration date',
       'Expand your city or location radius',
-      'Remove active price or rating filters',
+      'Clear your price or date filters',
     ],
     this.onClearFilters,
     this.clearFiltersLabel = 'Clear All Filters',
