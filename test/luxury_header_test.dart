@@ -108,7 +108,6 @@ void main() {
                   avatarUrl:
                       'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
                   bookingCount: 3,
-                  activeChatCount: 2,
                   savedVendorCount: 5,
                 ),
                 const Expanded(
@@ -215,7 +214,7 @@ void main() {
     // Verify stats panel items appear without overflow
     expect(find.text('Quick Summary'), findsOneWidget);
     expect(find.text('Bookings'), findsOneWidget);
-    expect(find.text('Active Chats'), findsOneWidget);
+    expect(find.text('Active Chats'), findsNothing);
     expect(find.text('Saved Vendors'), findsOneWidget);
   });
 }

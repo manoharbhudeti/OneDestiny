@@ -6,7 +6,7 @@ import '../../../core/state/app_state_scope.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/booking_calendar_widget.dart';
-import '../../chat/views/chat_detail_screen.dart';
+import '../../../core/services/vendor_whatsapp.dart';
 import 'booking_detail_screen.dart';
 
 class BookingsScreen extends StatefulWidget {
@@ -226,7 +226,6 @@ class _BookingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final appState = AppStateScope.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? AppColors.darkSurface : AppColors.lightSurface;
     final borderColor = isDark ? AppColors.darkBorder : AppColors.lightDivider;
@@ -327,43 +326,46 @@ class _BookingCard extends StatelessWidget {
             if (isConfirmed) ...[
               const Divider(height: 20),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Vendor Accepted Request',
-                    style: TextStyle(fontSize: 12, color: AppColors.success, fontWeight: FontWeight.w600),
+                  const Expanded(
+                    child: Text(
+                      'Vendor Accepted Request',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.success,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
+                  const SizedBox(width: 12),
                   ElevatedButton.icon(
-                    onPressed: () {
-                      if (booking.vendorId.isEmpty) return;
-                      final vendor = appState.vendorById(booking.vendorId);
-                      final conversation = vendor != null
-                          ? appState.conversationForVendor(vendor)
-                          : appState.openConversationWithVendor(
-                              vendorId: booking.vendorId,
-                              vendorName: booking.title,
-                              vendorCategory: booking.category,
-                              avatarUrl: booking.imageUrl,
-                            );
-
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => ChatDetailScreen(conversationId: conversation.id),
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.chat_bubble_rounded, size: 14, color: Colors.black),
+                    onPressed: () =>
+                        openVendorWhatsApp(context, booking.vendorId),
+                    icon: const Icon(
+                      Icons.chat_bubble_rounded,
+                      size: 14,
+                      color: Colors.black,
+                    ),
                     label: const Text(
-                      'Chat',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.black),
+                      'WhatsApp',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black,
+                      ),
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.accentGold,
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                     ),
                   ),
                 ],

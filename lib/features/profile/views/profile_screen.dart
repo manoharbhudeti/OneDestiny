@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/widgets/tile_surface.dart';
 import '../../../core/models/booking_model.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/state/app_state_scope.dart';
@@ -81,7 +82,11 @@ class _ProfileScreenState extends State<ProfileScreen> with AutomaticKeepAliveCl
                               ],
                             ),
                             child: ClipOval(
-                              child: _buildProfileAvatarImage(profile.avatarUrl),
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => _openImageEditor(context, profile.avatarUrl),
+                                child: _buildProfileAvatarImage(profile.avatarUrl),
+                              ),
                             ),
                           ),
                           Positioned(
@@ -283,7 +288,7 @@ class _ProfileScreenState extends State<ProfileScreen> with AutomaticKeepAliveCl
             const SizedBox(height: 24),
             Text('My Account', style: AppTypography.subtitle(context).copyWith(fontSize: 16)),
             const SizedBox(height: 12),
-            Container(
+            TileSurface(
               decoration: _sectionDecoration(cardBg, borderColor, isDark),
               child: Column(
                 children: [
@@ -312,7 +317,7 @@ class _ProfileScreenState extends State<ProfileScreen> with AutomaticKeepAliveCl
             const SizedBox(height: 20),
             Text('Preferences & Settings', style: AppTypography.subtitle(context).copyWith(fontSize: 16)),
             const SizedBox(height: 12),
-            Container(
+            TileSurface(
               decoration: _sectionDecoration(cardBg, borderColor, isDark),
               child: Column(
                 children: [
@@ -383,7 +388,7 @@ class _ProfileScreenState extends State<ProfileScreen> with AutomaticKeepAliveCl
               ),
             ),
             const SizedBox(height: 24),
-            Container(
+            TileSurface(
               decoration: BoxDecoration(
                 color: AppColors.error.withValues(alpha: isDark ? 0.15 : 0.06),
                 borderRadius: BorderRadius.circular(20),
@@ -401,7 +406,7 @@ class _ProfileScreenState extends State<ProfileScreen> with AutomaticKeepAliveCl
               ),
             ),
             const SizedBox(height: 14),
-            Container(
+            TileSurface(
               decoration: BoxDecoration(
                 color: isDark ? const Color(0xFF261014) : const Color(0xFFFFF0F2),
                 borderRadius: BorderRadius.circular(20),
@@ -533,7 +538,7 @@ class _ProfileScreenState extends State<ProfileScreen> with AutomaticKeepAliveCl
         final bgSurface = isDark ? AppColors.darkSurface : AppColors.lightSurface;
         final urlController = TextEditingController(text: currentAvatarUrl);
 
-        return Container(
+        return TileSurface(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
             color: bgSurface,
@@ -646,14 +651,16 @@ class _ProfileScreenState extends State<ProfileScreen> with AutomaticKeepAliveCl
     if (selectedSourceUrl == null || !mounted) return;
 
     // Open 1:1 Image Cropper Screen with Selected Image
-    final editedImageUrl = await navigator.push<String>(
+    final saved = await navigator.push<bool>(
       MaterialPageRoute(
-        builder: (_) => ImageEditorScreen(currentImageUrl: selectedSourceUrl),
+        builder: (_) => ImageEditorScreen(
+          currentImageUrl: selectedSourceUrl,
+          onSave: appState.updateProfileAvatar,
+        ),
       ),
     );
 
-    if (editedImageUrl != null && mounted) {
-      appState.updateProfileAvatar(editedImageUrl);
+    if (saved == true && mounted) {
       messenger.showSnackBar(
         SnackBar(
           backgroundColor: AppColors.darkPrimaryBurgundy,

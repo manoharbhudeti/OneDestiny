@@ -1,4 +1,38 @@
+import 'dart:convert';
+
+class VendorPlan {
+  final String name;
+  final String tier;
+  final String description;
+  final double price;
+  final List<String> includedItems;
+
+  VendorPlan.fromJson(Map<String, dynamic> json)
+      : name = json['name']?.toString() ?? '',
+        tier = json['tier']?.toString() ?? '',
+        description = json['description']?.toString() ?? '',
+        price = (json['price'] as num?)?.toDouble() ?? 0,
+        includedItems = _items(json['includedItems']);
+
+  static List<String> _items(dynamic value) {
+    if (value is String && value.trimLeft().startsWith('[')) {
+      try {
+        value = jsonDecode(value);
+      } on FormatException {
+        return [value.toString()];
+      }
+    }
+    if (value is List) return value.whereType<String>().toList();
+    return value is String && value.trim().isNotEmpty ? [value] : [];
+  }
+
+  String get formattedPrice => price <= 0
+      ? 'Custom quote'
+      : '₹${price.toStringAsFixed(price % 1 == 0 ? 0 : 2)}';
+}
+
 class VendorServiceItem {
+  final List<VendorPlan> packages;
   final int id;
   final String name;
   final String description;
@@ -7,6 +41,7 @@ class VendorServiceItem {
   final bool isCustomQuote;
 
   const VendorServiceItem({
+    this.packages = const [],
     required this.id,
     required this.name,
     required this.description,
@@ -17,6 +52,10 @@ class VendorServiceItem {
 
   factory VendorServiceItem.fromJson(Map<String, dynamic> json) {
     return VendorServiceItem(
+      packages: (json['packages'] as List? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(VendorPlan.fromJson)
+          .toList(),
       id: json['id'] as int? ?? 0,
       name: json['name']?.toString() ?? '',
       description: json['description']?.toString() ?? '',

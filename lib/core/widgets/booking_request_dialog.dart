@@ -114,6 +114,15 @@ class _BookingRequestDialogState extends State<BookingRequestDialog> {
                 validator: (value) => _required(value, 'Venue'),
               ),
               const SizedBox(height: 14),
+              _BookingField(
+                controller: _locationController,
+                label: 'Location',
+                hint: 'Hyderabad, Jubilee Hills',
+                icon: Icons.location_on_outlined,
+                border: border,
+                validator: (value) => _required(value, 'Location'),
+              ),
+              const SizedBox(height: 12),
               Text('Event date', style: AppTypography.subtitle(context)),
               const SizedBox(height: 4),
               Text(
@@ -147,14 +156,6 @@ class _BookingRequestDialogState extends State<BookingRequestDialog> {
                 ),
               ),
               const SizedBox(height: 12),
-              _BookingField(
-                controller: _locationController,
-                label: 'Location',
-                hint: 'Hyderabad, Jubilee Hills',
-                icon: Icons.location_on_outlined,
-                border: border,
-                validator: (value) => _required(value, 'Location'),
-              ),
               if (_errorText != null) ...[
                 const SizedBox(height: 12),
                 Text(

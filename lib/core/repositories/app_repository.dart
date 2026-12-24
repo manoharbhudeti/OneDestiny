@@ -73,6 +73,7 @@ abstract class AppRepository {
     required String text,
   });
   Future<bool> markConversationRead({required int vendorProfileId});
+  Future<String> uploadProfilePhoto(Uint8List png);
   Future<UserProfileModel> getUserProfile();
   Future<ApiResponse<UserProfileModel>> updateUserProfile({
     required String name,
@@ -238,46 +239,38 @@ class ApiAppRepository implements AppRepository {
 
   @override
   Future<List<VendorServiceItem>> getVendorServices(int vendorId) async {
-    try {
-      final res = await ApiService.instance.get<List<VendorServiceItem>>(
-        url: ApiConfig.clientVendorServices(vendorId),
-        fromJsonT: (json) {
-          if (json is List) {
-            return json.map((e) => VendorServiceItem.fromJson(e as Map<String, dynamic>)).toList();
-          }
-          return <VendorServiceItem>[];
-        },
-        requiresAuth: false,
-      );
-      if (res.success && res.data != null) {
-        return res.data!;
-      }
-    } catch (e) {
-      debugPrint('[ApiAppRepository getVendorServices Error] $e');
+    final res = await ApiService.instance.get<List<VendorServiceItem>>(
+      url: ApiConfig.clientVendorServices(vendorId),
+      fromJsonT: (json) {
+        if (json is List) {
+          return json.map((e) => VendorServiceItem.fromJson(e as Map<String, dynamic>)).toList();
+        }
+        return <VendorServiceItem>[];
+      },
+      requiresAuth: false,
+    );
+    if (res.success && res.data != null) {
+      return res.data!;
     }
-    return [];
+    throw StateError('Unable to load vendor services');
   }
 
   @override
   Future<List<VendorPortfolioItem>> getVendorPortfolio(int vendorId) async {
-    try {
-      final res = await ApiService.instance.get<List<VendorPortfolioItem>>(
-        url: ApiConfig.clientVendorPortfolio(vendorId),
-        fromJsonT: (json) {
-          if (json is List) {
-            return json.map((e) => VendorPortfolioItem.fromJson(e as Map<String, dynamic>)).toList();
-          }
-          return <VendorPortfolioItem>[];
-        },
-        requiresAuth: false,
-      );
-      if (res.success && res.data != null) {
-        return res.data!;
-      }
-    } catch (e) {
-      debugPrint('[ApiAppRepository getVendorPortfolio Error] $e');
+    final res = await ApiService.instance.get<List<VendorPortfolioItem>>(
+      url: ApiConfig.clientVendorPortfolio(vendorId),
+      fromJsonT: (json) {
+        if (json is List) {
+          return json.map((e) => VendorPortfolioItem.fromJson(e as Map<String, dynamic>)).toList();
+        }
+        return <VendorPortfolioItem>[];
+      },
+      requiresAuth: false,
+    );
+    if (res.success && res.data != null) {
+      return res.data!;
     }
-    return [];
+    throw StateError('Unable to load vendor portfolio');
   }
 
   @override
@@ -570,6 +563,10 @@ class ApiAppRepository implements AppRepository {
       return false;
     }
   }
+
+  @override
+  Future<String> uploadProfilePhoto(Uint8List png) =>
+      ApiService.instance.uploadProfilePhoto(png);
 
   @override
   Future<UserProfileModel> getUserProfile() async {
@@ -906,6 +903,10 @@ class MockAppRepository implements AppRepository {
 
   @override
   Future<bool> markConversationRead({required int vendorProfileId}) async => true;
+
+  @override
+  Future<String> uploadProfilePhoto(Uint8List png) =>
+      throw UnsupportedError('Photo upload requires an account');
 
   @override
   Future<UserProfileModel> getUserProfile() async {

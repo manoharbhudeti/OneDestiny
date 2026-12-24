@@ -3,7 +3,7 @@ import '../../../core/models/booking_model.dart';
 import '../../../core/state/app_state_scope.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/booking_calendar_widget.dart';
-import '../../chat/views/chat_detail_screen.dart';
+import '../../../core/services/vendor_whatsapp.dart';
 
 class BookingDetailScreen extends StatefulWidget {
   final BookingModel booking;
@@ -29,7 +29,6 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final appState = AppStateScope.of(context);
     final cardBg = isDark ? AppColors.darkSurface : AppColors.lightSurface;
     final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
     final primaryTextColor = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
@@ -238,28 +237,10 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
             // Direct Chat Action Button (Active when vendor accepts)
             if (isAcceptedOrConfirmed)
               ElevatedButton.icon(
-                onPressed: () {
-                  if (_currentBooking.vendorId.isEmpty) return;
-                  final vendor = appState.vendorById(_currentBooking.vendorId);
-                  final conversation = vendor != null
-                      ? appState.conversationForVendor(vendor)
-                      : appState.openConversationWithVendor(
-                          vendorId: _currentBooking.vendorId,
-                          vendorName: _currentBooking.title,
-                          vendorCategory: _currentBooking.category,
-                          avatarUrl: _currentBooking.imageUrl,
-                        );
-
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => ChatDetailScreen(conversationId: conversation.id),
-                    ),
-                  );
-                },
+                onPressed: () => openVendorWhatsApp(context, _currentBooking.vendorId),
                 icon: const Icon(Icons.chat_bubble_rounded, color: Colors.black),
                 label: const Text(
-                  'Chat with Vendor',
+                  'WhatsApp Vendor',
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,

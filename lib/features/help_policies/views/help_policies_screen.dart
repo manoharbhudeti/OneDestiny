@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/widgets/tile_surface.dart';
 import '../../../core/state/app_state_scope.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
@@ -169,7 +170,7 @@ class _HelpPoliciesScreenState extends State<HelpPoliciesScreen> with SingleTick
         ),
 
         // Concierge Contact Box
-        Container(
+        TileSurface(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             color: cardBg,
@@ -298,7 +299,7 @@ class _HelpPoliciesScreenState extends State<HelpPoliciesScreen> with SingleTick
           _buildEmptyState(context)
         else
           ...faqs.map((faq) {
-            return Container(
+            return TileSurface(
               margin: const EdgeInsets.only(bottom: 10),
               decoration: BoxDecoration(
                 color: cardBg,

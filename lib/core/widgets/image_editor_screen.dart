@@ -8,10 +8,12 @@ import '../theme/app_colors.dart';
 
 class ImageEditorScreen extends StatefulWidget {
   final String currentImageUrl;
+  final Future<void> Function(Uint8List png) onSave;
 
   const ImageEditorScreen({
     super.key,
     required this.currentImageUrl,
+    required this.onSave,
   });
 
   @override
@@ -64,31 +66,40 @@ class _ImageEditorScreenState extends State<ImageEditorScreen> {
     });
   }
 
+  bool _imageReady = false;
+
+  Widget _trackFrame(BuildContext context, Widget child, int? frame, bool sync) {
+    _imageReady = frame != null;
+    return child;
+  }
+
   Future<void> _processAndSaveCrop() async {
     if (_isCropping) return;
+    if (!_imageReady) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Wait for the photo to load or choose another image.')),
+      );
+      return;
+    }
     setState(() => _isCropping = true);
-
     try {
-      final boundary = _cropKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-      if (boundary != null) {
-        final image = await boundary.toImage(pixelRatio: 2.0);
-        final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-        if (byteData != null) {
-          final pngBytes = byteData.buffer.asUint8List();
-          final base64String = base64Encode(pngBytes);
-          final dataUrl = 'data:image/png;base64,$base64String';
-          if (mounted) {
-            Navigator.pop(context, dataUrl);
-            return;
-          }
-        }
+      final boundary = _cropKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final image = await boundary.toImage(pixelRatio: 2.0);
+      final ByteData? bytes;
+      try {
+        bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      } finally {
+        image.dispose();
       }
+      if (!mounted) return;
+      if (bytes == null) throw StateError('Could not encode photo');
+      await widget.onSave(bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes));
+      if (mounted) Navigator.pop(context, true);
+    } catch (error) {
       if (mounted) {
-        Navigator.pop(context, _activeImageUrl);
-      }
-    } catch (_) {
-      if (mounted) {
-        Navigator.pop(context, _activeImageUrl);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not save your profile photo. Please try again.')),
+        );
       }
     } finally {
       if (mounted) setState(() => _isCropping = false);
@@ -102,6 +113,7 @@ class _ImageEditorScreenState extends State<ImageEditorScreen> {
         fit: BoxFit.cover,
         width: cropBoxSize,
         height: cropBoxSize,
+        frameBuilder: _trackFrame,
         errorBuilder: (context, error, stackTrace) => _buildFallbackIcon(),
       );
     } else if (imagePath.startsWith('data:image/')) {
@@ -113,6 +125,7 @@ class _ImageEditorScreenState extends State<ImageEditorScreen> {
           fit: BoxFit.cover,
           width: cropBoxSize,
           height: cropBoxSize,
+          frameBuilder: _trackFrame,
           errorBuilder: (context, error, stackTrace) => _buildFallbackIcon(),
         );
       } catch (_) {
@@ -124,6 +137,7 @@ class _ImageEditorScreenState extends State<ImageEditorScreen> {
         fit: BoxFit.cover,
         width: cropBoxSize,
         height: cropBoxSize,
+        frameBuilder: _trackFrame,
         errorBuilder: (context, error, stackTrace) => _buildFallbackIcon(),
       );
     } else {
@@ -132,6 +146,7 @@ class _ImageEditorScreenState extends State<ImageEditorScreen> {
         fit: BoxFit.cover,
         width: cropBoxSize,
         height: cropBoxSize,
+        frameBuilder: _trackFrame,
         errorBuilder: (context, error, stackTrace) => _buildFallbackIcon(),
       );
     }
@@ -184,7 +199,7 @@ class _ImageEditorScreenState extends State<ImageEditorScreen> {
                   )
                 : const Icon(Icons.check_circle_rounded, color: AppColors.accentGold, size: 26),
             tooltip: 'Save 1:1 Crop',
-            onPressed: _processAndSaveCrop,
+            onPressed: _isCropping ? null : _processAndSaveCrop,
           ),
         ],
       ),
@@ -313,7 +328,7 @@ class _ImageEditorScreenState extends State<ImageEditorScreen> {
                     width: double.infinity,
                     height: 48,
                     child: ElevatedButton.icon(
-                      onPressed: _processAndSaveCrop,
+                      onPressed: _isCropping ? null : _processAndSaveCrop,
                       icon: const Icon(Icons.crop_rounded, size: 18),
                       label: const Text(
                         'DONE & SAVE CROP (1:1)',

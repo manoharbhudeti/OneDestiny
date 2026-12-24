@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../core/state/app_state_scope.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../bookings/views/bookings_screen.dart';
-import '../../chat/views/chat_screen.dart';
 import '../../explore/views/explore_screen.dart';
 import '../../home/views/home_screen.dart';
 import '../../profile/views/profile_screen.dart';
@@ -21,11 +19,9 @@ class MainNavigationScreen extends StatefulWidget {
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
 }
 
-class _MainNavigationScreenState extends State<MainNavigationScreen> with SingleTickerProviderStateMixin {
+class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int _currentIndex = 0;
   late final PageController _pageController;
-  late final AnimationController _pulseController;
-  late final Animation<double> _pulseScale;
 
   late final List<Widget> _screens;
 
@@ -35,15 +31,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> with Single
     _currentIndex = widget.initialIndex;
     _pageController = PageController(initialPage: widget.initialIndex);
 
-    _pulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1200),
-    )..repeat(reverse: true);
-
-    _pulseScale = Tween<double>(begin: 1.0, end: 1.25).animate(
-      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
-    );
-
     _screens = [
       HomeScreen(
         themeModeNotifier: widget.themeModeNotifier,
@@ -51,7 +38,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> with Single
       ),
       const ExploreScreen(),
       BookingsScreen(onNavigateToTab: _onTabTapped),
-      ChatScreen(onNavigateToTab: _onTabTapped),
       ProfileScreen(themeModeNotifier: widget.themeModeNotifier),
     ];
   }
@@ -59,7 +45,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> with Single
   @override
   void dispose() {
     _pageController.dispose();
-    _pulseController.dispose();
     super.dispose();
   }
 
@@ -77,15 +62,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> with Single
     );
   }
 
-  void _refreshTab(int index) {
-    if (index == 3) {
-      AppStateScope.read(context).refreshConversations(silent: true);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final appState = AppStateScope.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     // Footer background: pitch dark surface in dark mode, burgundy in light mode
@@ -106,7 +84,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> with Single
           setState(() {
             _currentIndex = index;
           });
-          _refreshTab(index);
         },
         children: _screens,
       ),
@@ -132,7 +109,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> with Single
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final itemWidth = constraints.maxWidth / 5;
+                final itemWidth = constraints.maxWidth / _screens.length;
                 final pillWidth = itemWidth - 6;
 
                 return Stack(
@@ -170,8 +147,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> with Single
                         _buildNavItem(0, Icons.home_rounded, Icons.home_outlined, 'Home', activeColor, unselectedColor),
                         _buildNavItem(1, Icons.explore_rounded, Icons.explore_outlined, 'Explore', activeColor, unselectedColor),
                         _buildNavItem(2, Icons.bookmark_rounded, Icons.bookmark_outline_rounded, 'Bookings', activeColor, unselectedColor),
-                        _buildNavItem(3, Icons.chat_bubble_rounded, Icons.chat_bubble_outline_rounded, 'Chat', activeColor, unselectedColor, badgeCount: appState.unreadChatCount),
-                        _buildNavItem(4, Icons.person_rounded, Icons.person_outline_rounded, 'Profile', activeColor, unselectedColor),
+                        _buildNavItem(3, Icons.person_rounded, Icons.person_outline_rounded, 'Profile', activeColor, unselectedColor),
                       ],
                     ),
                   ],
@@ -190,9 +166,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> with Single
     IconData inactiveIcon,
     String label,
     Color activeColor,
-    Color inactiveColor, {
-    int badgeCount = 0,
-  }) {
+    Color inactiveColor,
+  ) {
     final isSelected = _currentIndex == index;
     return Expanded(
       child: InkWell(
@@ -225,21 +200,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> with Single
                       ),
                     ),
                   ),
-                  if (badgeCount > 0)
-                    Positioned(
-                      top: -3,
-                      right: -6,
-                      child: ScaleTransition(
-                        scale: _pulseScale,
-                        child: Container(
-                          padding: const EdgeInsets.all(3.5),
-                          decoration: const BoxDecoration(
-                            color: AppColors.error,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ),
-                    ),
+
                 ],
               ),
               const SizedBox(height: 3),

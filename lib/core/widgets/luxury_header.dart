@@ -18,7 +18,6 @@ class LuxuryHeader extends StatefulWidget {
   final ValueChanged<int>? onNavigateToTab;
   final ValueChanged<LocationResult>? onLocationChanged;
   final int bookingCount;
-  final int activeChatCount;
   final int savedVendorCount;
 
   const LuxuryHeader({
@@ -31,7 +30,6 @@ class LuxuryHeader extends StatefulWidget {
     this.onNavigateToTab,
     this.onLocationChanged,
     this.bookingCount = 0,
-    this.activeChatCount = 0,
     this.savedVendorCount = 0,
   });
 
@@ -460,18 +458,6 @@ class _LuxuryHeaderState extends State<LuxuryHeader> with SingleTickerProviderSt
                                         onTap: () {
                                           _toggleExpansion();
                                           widget.onNavigateToTab?.call(2);
-                                        },
-                                      ),
-                                      SizedBox(width: isSmallScreen ? 4 : 8),
-                                      _buildHeaderStatCard(
-                                        context,
-                                        title: 'Active Chats',
-                                        value: '${widget.activeChatCount}',
-                                        icon: Icons.chat_bubble_rounded,
-                                        isSmallScreen: isSmallScreen,
-                                        onTap: () {
-                                          _toggleExpansion();
-                                          widget.onNavigateToTab?.call(3);
                                         },
                                       ),
                                       SizedBox(width: isSmallScreen ? 4 : 8),

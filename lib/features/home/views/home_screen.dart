@@ -71,12 +71,11 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
                       isDark ? ThemeMode.light : ThemeMode.dark;
                 },
                 onProfileTap: () {
-                  widget.onNavigateToTab?.call(4);
+                  widget.onNavigateToTab?.call(3);
                 },
                 onNavigateToTab: widget.onNavigateToTab,
                 onLocationChanged: appState.updateLocation,
                 bookingCount: appState.bookings.length,
-                activeChatCount: appState.conversationCount,
                 savedVendorCount: appState.favoriteVendors.length,
               ),
 

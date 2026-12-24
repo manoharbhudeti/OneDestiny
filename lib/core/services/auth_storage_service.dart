@@ -203,6 +203,7 @@ class AuthStorageService {
     await prefs.remove(_keyTokenExpiresAt);
     await prefs.remove(_keyUserId);
     await prefs.remove(_keyUserName);
+    await prefs.remove(_keyUserAvatar);
     await prefs.remove(_keyUserEmail);
     await prefs.remove(_keyUserPhone);
     await prefs.remove(_keyUserRole);

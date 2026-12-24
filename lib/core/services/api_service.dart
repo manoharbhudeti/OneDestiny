@@ -150,6 +150,34 @@ class ApiService {
     return _Transport(response, sessionExpired: expired);
   }
 
+  Future<String> uploadProfilePhoto(Uint8List png) async {
+    final sent = await _send(
+      requiresAuth: true,
+      call: (headers) async {
+        // Each authentication retry needs a new multipart stream and boundary.
+        headers.remove('Content-Type');
+        final request = http.MultipartRequest('POST', Uri.parse('${ApiConfig.accountProfile}/photo'))
+          ..headers.addAll(headers)
+          ..files.add(http.MultipartFile.fromBytes(
+            'file',
+            png,
+            filename: 'avatar.png',
+            contentType: http.MediaType('image', 'png'),
+          ));
+        return _client.send(request).then(http.Response.fromStream).timeout(const Duration(seconds: 45));
+      },
+    );
+    final response = sent.response;
+    if (response.statusCode == 200) {
+      final body = jsonDecode(utf8.decode(response.bodyBytes));
+      final url = body['data']?['avatarUrl'];
+      if (body['success'] == true && url is String && url.startsWith('https://')) {
+        return url;
+      }
+    }
+    throw StateError('Profile photo upload failed');
+  }
+
   Future<ApiResponse<T>> get<T>({
     required String url,
     Map<String, String>? queryParams,

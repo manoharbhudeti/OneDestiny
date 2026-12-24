@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:async';
 
 import '../network/api_response.dart';
@@ -266,7 +267,21 @@ class AppState extends ChangeNotifier {
     return List.unmodifiable(list);
   }
 
+  int _avatarRevision = 0;
+
+  // A slow profile request can finish after a newer photo has been uploaded.
+  void _applyProfile(UserProfileModel profile, int revision) {
+    if (revision == _avatarRevision) {
+      _profile = profile;
+      return;
+    }
+    _profile = profile.copyWith(avatarUrl: _profile.avatarUrl);
+    // The repository also caches the profile returned by the request.
+    unawaited(AuthStorageService.instance.updateProfile(avatarUrl: _profile.avatarUrl));
+  }
+
   Future<void> loadInitialData() async {
+    final revision = _avatarRevision;
     _isLoadingInitial = true;
     notifyListeners();
 
@@ -278,7 +293,7 @@ class AppState extends ChangeNotifier {
       }
       final savedProf = await AuthStorageService.instance.getSavedProfile();
       if (savedProf != null) {
-        _profile = savedProf;
+        _applyProfile(savedProf, revision);
         if ((savedLoc == null || savedLoc.isEmpty) && savedProf.location.isNotEmpty) {
           _activeLocation = savedProf.location;
         }
@@ -292,11 +307,6 @@ class AppState extends ChangeNotifier {
       final popularServicesFuture = _repository.getPopularServices();
       final profileFuture = _repository.getUserProfile();
       final bookingsFuture = _repository.getBookings();
-      final conversationsFuture = _repository.getConversations().catchError((Object e) {
-        _chatError = ErrorMessageMapper.map(e);
-        debugPrint('[AppState conversations] $e');
-        return <ChatConversationModel>[];
-      });
       final trendingFuture = _repository.getTrendingVendors();
       final nearbyFuture = _repository.getNearbyVendors();
 
@@ -307,7 +317,6 @@ class AppState extends ChangeNotifier {
         popularServicesFuture,
         profileFuture,
         bookingsFuture,
-        conversationsFuture,
         trendingFuture,
         nearbyFuture,
       ]);
@@ -318,14 +327,13 @@ class AppState extends ChangeNotifier {
       final eventsList = results[2] as List<EventModel>;
       _events = eventsList.isNotEmpty ? eventsList : List<EventModel>.of(MockData.events);
       _popularServices = results[3] as List<ServiceModel>;
-      _profile = results[4] as UserProfileModel;
+      _applyProfile(results[4] as UserProfileModel, revision);
       if (_profile.location.isNotEmpty && (savedLoc == null || savedLoc.isEmpty)) {
         _activeLocation = _profile.location;
       }
       _bookings = results[5] as List<BookingModel>;
-      _conversations = results[6] as List<ChatConversationModel>;
-      _trendingVendors = results[7] as List<VendorModel>;
-      _nearbyVendors = results[8] as List<VendorModel>;
+      _trendingVendors = results[6] as List<VendorModel>;
+      _nearbyVendors = results[7] as List<VendorModel>;
 
       // Check favorites
       final favorites = await AuthStorageService.instance.getFavoriteVendorIds();
@@ -399,13 +407,13 @@ class AppState extends ChangeNotifier {
     await Future.wait([
       refreshProfile(),
       refreshBookings(),
-      refreshConversations(),
     ]);
   }
 
   Future<void> refreshProfile() async {
     try {
-      _profile = await _repository.getUserProfile();
+      final revision = _avatarRevision;
+      _applyProfile(await _repository.getUserProfile(), revision);
       final savedLoc = await AuthStorageService.instance.getSavedLocation();
       if (_profile.location.isNotEmpty && (savedLoc == null || savedLoc.isEmpty)) {
         _activeLocation = _profile.location;
@@ -532,34 +540,22 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
-  final Map<String, List<VendorPortfolioItem>> _portfolioCache = {};
-
-  Future<List<VendorPortfolioItem>> getVendorPortfolio(VendorModel vendor) async {
-    if (_portfolioCache.containsKey(vendor.id) && _portfolioCache[vendor.id]!.isNotEmpty) {
-      return _portfolioCache[vendor.id]!;
-    }
-
-    List<VendorPortfolioItem> albums = [];
-    final parsedId = int.tryParse(vendor.id);
-    if (parsedId != null) {
-      try {
-        albums = await _repository.getVendorPortfolio(parsedId);
-      } catch (e) {
-        debugPrint('[AppState getVendorPortfolio Error] $e');
-      }
-    }
-
-    if (albums.isEmpty) {
-      albums = MockData.getPortfolioForVendor(vendor.id, category: vendor.category);
-    }
-
-    _portfolioCache[vendor.id] = albums;
-    return albums;
+  Future<VendorFullProfile?> vendorProfile(String id) async {
+    final vendorId = int.tryParse(id);
+    if (vendorId == null) return null;
+    return _repository.getVendorProfile(vendorId);
   }
 
-  Future<List<VendorPortfolioItem>> refreshVendorPortfolio(VendorModel vendor) async {
-    _portfolioCache.remove(vendor.id);
-    return getVendorPortfolio(vendor);
+  Future<List<VendorServiceItem>> vendorServices(String id) async {
+    final vendorId = int.tryParse(id);
+    if (vendorId == null) return [];
+    return _repository.getVendorServices(vendorId);
+  }
+
+  Future<List<VendorPortfolioItem>> getVendorPortfolio(VendorModel vendor) async {
+    final vendorId = int.tryParse(vendor.id);
+    if (vendorId == null) return [];
+    return _repository.getVendorPortfolio(vendorId);
   }
 
   /// Returns candidates/vendors tailored for a specific event (e.g. Marriage)
@@ -653,15 +649,18 @@ class AppState extends ChangeNotifier {
     );
     notifyListeners();
 
+    final revision = _avatarRevision;
     final res = await _repository.updateUserProfile(name: name, email: email, mobile: mobile);
     if (res.success && res.data != null) {
-      _profile = res.data!;
+      _applyProfile(res.data!, revision);
       notifyListeners();
     }
     return res;
   }
 
-  Future<void> updateProfileAvatar(String avatarUrl) async {
+  Future<void> updateProfileAvatar(Uint8List png) async {
+    final avatarUrl = await _repository.uploadProfilePhoto(png);
+    _avatarRevision++;
     _profile = _profile.copyWith(avatarUrl: avatarUrl);
     notifyListeners();
     await AuthStorageService.instance.updateProfile(avatarUrl: avatarUrl);

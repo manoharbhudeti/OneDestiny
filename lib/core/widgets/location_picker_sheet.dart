@@ -1,3 +1,4 @@
+import 'tile_surface.dart';
 import 'package:flutter/material.dart';
 import '../services/location_backend_service.dart';
 import '../services/location_service.dart';
@@ -130,7 +131,7 @@ class _LocationPickerBottomSheetState extends State<LocationPickerBottomSheet> {
             return name.contains(query) || state.contains(query);
           }).toList();
 
-    return Container(
+    return TileSurface(
       height: MediaQuery.of(context).size.height * 0.78,
       decoration: BoxDecoration(
         color: bgSurface,

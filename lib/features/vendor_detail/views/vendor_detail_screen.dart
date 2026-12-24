@@ -1,10 +1,12 @@
+import '../widgets/vendor_portfolio_section.dart';
+import '../../../core/models/vendor_detail_models.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/models/vendor_model.dart';
 import '../../../core/state/app_state_scope.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../chat/views/chat_detail_screen.dart';
+import '../../../core/services/vendor_whatsapp.dart';
 
 import '../../reviews/views/vendor_reviews_screen.dart';
 import '../../../core/ui_states/ui_states.dart';
@@ -255,29 +257,12 @@ class VendorDetailScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  Text('Packages', style: AppTypography.subtitle(context).copyWith(fontSize: 17, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 12),
-                  _PackageTile(
-                    title: 'Essential',
-                    subtitle: 'Core service coverage with standard coordination',
-                    price: currentVendor.formattedPrice,
+                  _VendorOfferings(
+                    key: ValueKey(currentVendor.id),
+                    vendor: currentVendor,
                     surfaceColor: surfaceColor,
                     borderColor: borderColor,
                   ),
-                  const SizedBox(height: 10),
-                  _PackageTile(
-                    title: 'Premium',
-                    subtitle: 'Priority planning, custom styling, and dedicated support',
-                    price: 'Custom quote',
-                    surfaceColor: surfaceColor,
-                    borderColor: borderColor,
-                  ),
-                  const SizedBox(height: 24),
-                  Text('Why customers choose this vendor', style: AppTypography.subtitle(context).copyWith(fontSize: 17, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 12),
-                  _FeatureRow(icon: Icons.verified_rounded, text: 'Verified portfolio and consistent customer ratings'),
-                  _FeatureRow(icon: Icons.event_available_rounded, text: 'Booking request flow ready for event date planning'),
-                  _FeatureRow(icon: Icons.chat_bubble_outline_rounded, text: 'Direct conversation channel with vendor team'),
                 ],
               ),
             ),
@@ -295,16 +280,9 @@ class VendorDetailScreen extends StatelessWidget {
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () {
-                    final conversation = AppStateScope.read(context).conversationForVendor(currentVendor);
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => ChatDetailScreen(conversationId: conversation.id),
-                      ),
-                    );
-                  },
+                  onPressed: () => openVendorWhatsApp(context, currentVendor.id),
                   icon: const Icon(Icons.chat_bubble_outline_rounded),
-                  label: const Text('Chat'),
+                  label: const Text('WhatsApp'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: primaryColor,
                     side: BorderSide(color: AppColors.accentGold.withValues(alpha: 0.8)),
@@ -469,26 +447,95 @@ class _PackageTile extends StatelessWidget {
   }
 }
 
-class _FeatureRow extends StatelessWidget {
-  final IconData icon;
-  final String text;
+class _VendorOfferings extends StatefulWidget {
+  final VendorModel vendor;
+  final Color surfaceColor;
+  final Color borderColor;
 
-  const _FeatureRow({
-    required this.icon,
-    required this.text,
+  const _VendorOfferings({
+    super.key,
+    required this.vendor,
+    required this.surfaceColor,
+    required this.borderColor,
   });
 
   @override
+  State<_VendorOfferings> createState() => _VendorOfferingsState();
+}
+
+class _VendorOfferingsState extends State<_VendorOfferings> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  late Future<List<VendorServiceItem>> services;
+  late Future<List<VendorPortfolioItem>> albums;
+
+  @override
+  void initState() {
+    super.initState();
+    final state = AppStateScope.read(context);
+    services = state.vendorServices(widget.vendor.id);
+    albums = state.getVendorPortfolio(widget.vendor);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        children: [
-          Icon(icon, color: AppColors.accentGold, size: 19),
-          const SizedBox(width: 10),
-          Expanded(child: Text(text, style: AppTypography.description(context))),
-        ],
-      ),
+    super.build(context);
+    final state = AppStateScope.read(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        FutureBuilder<List<VendorPortfolioItem>>(
+          future: albums,
+          builder: (context, snapshot) => VendorPortfolioSection(
+            albums: snapshot.data ?? const [],
+            isLoading: snapshot.connectionState == ConnectionState.waiting,
+            errorMessage: snapshot.hasError ? 'Unable to load portfolio.' : null,
+            onRetry: () => setState(() => albums = state.getVendorPortfolio(widget.vendor)),
+          ),
+        ),
+        const SizedBox(height: 24),
+        Text('Plans', style: AppTypography.subtitle(context).copyWith(fontSize: 17, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 12),
+        FutureBuilder<List<VendorServiceItem>>(
+          future: services,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return TextButton.icon(
+                onPressed: () => setState(() => services = state.vendorServices(widget.vendor.id)),
+                icon: const Icon(Icons.refresh),
+                label: const Text('Unable to load plans. Retry'),
+              );
+            }
+            if (!snapshot.hasData) return const LinearProgressIndicator();
+            if (snapshot.data!.isEmpty) return const Text('No plans published yet.');
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final service in snapshot.data!) ...[
+                  Text(service.name, style: AppTypography.subtitle(context)),
+                  if (service.description.isNotEmpty) Text(service.description),
+                  if (service.packages.isEmpty) const Text('No plans published yet.'),
+                  for (final plan in service.packages) ...[
+                    const SizedBox(height: 10),
+                    _PackageTile(
+                      title: {plan.name, plan.tier}.where((s) => s.isNotEmpty).join(' · '),
+                      subtitle: [
+                        if (plan.description.isNotEmpty) plan.description,
+                        for (final item in plan.includedItems) '• $item',
+                      ].join('\n'),
+                      price: plan.formattedPrice,
+                      surfaceColor: widget.surfaceColor,
+                      borderColor: widget.borderColor,
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                ],
+              ],
+            );
+          },
+        ),
+      ],
     );
   }
 }
