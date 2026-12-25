@@ -224,6 +224,9 @@ class VendorDetailScreen extends StatelessWidget {
                 return Expanded(
                   child: ElevatedButton.icon(
                     onPressed: () async {
+                      if(isConfirmed){
+                        return;
+                      }
                       if (hasActiveBooking) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
