@@ -1,7 +1,6 @@
 import '../../../core/ui_states/ui_states.dart';
 import 'package:flutter/material.dart';
 
-import '../../../core/data/mock_data.dart';
 import '../../../core/state/app_state_scope.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
@@ -39,9 +38,7 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final primaryColor = Theme.of(context).colorScheme.primary;
     final displayVendors = appState.filteredTrendingVendors;
-    final flashCards = appState.flashCards.isNotEmpty
-        ? appState.flashCards
-        : MockData.flashCards;
+    final flashCards = appState.flashCards;
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,

@@ -31,7 +31,7 @@ class VendorModel {
     this.hasActiveBooking = false,
   });
 
-  factory VendorModel.fromJson(Map<String, dynamic> json, {bool isFavorite = false}) {
+  factory VendorModel.fromJson(Map<String, dynamic> json, {bool? isFavorite}) {
     final coverImg = json['coverPhotoUrl']?.toString() ??
         json['coverImageUrl']?.toString() ??
         json['photoUrl']?.toString() ??
@@ -71,7 +71,7 @@ class VendorModel {
           ? coverImg
           : 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80',
       isTrending: json['isFeatured'] as bool? ?? json['isTrending'] as bool? ?? false,
-      isFavorite: isFavorite,
+      isFavorite: isFavorite ?? (json['isFavorite'] == true || json['is_favorite'] == true),
       availableDays: days,
       blockedDates: blocked,
       bookingStatus: rawBookingStatus,

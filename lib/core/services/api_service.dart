@@ -7,7 +7,7 @@ import '../config/api_config.dart';
 import '../network/api_response.dart';
 import '../ui_states/utils/error_message_mapper.dart';
 import '../ui_states/utils/network_state_handler.dart';
-import 'auth_storage_service.dart';
+import 'auth_session.dart';
 
 enum _RefreshOutcome { success, rejected, missing, unavailable }
 
@@ -35,7 +35,7 @@ class ApiService {
       'Accept': 'application/json',
     };
 
-    final token = await AuthStorageService.instance.getToken();
+    final token = AuthSession.instance.token;
     if (token != null && token.isNotEmpty) {
       headers['Authorization'] = 'Bearer $token';
     }
@@ -44,7 +44,7 @@ class ApiService {
   }
 
   Future<bool> _tokenIsExpired() async {
-    final expiresAt = await AuthStorageService.instance.getTokenExpiresAt();
+    final expiresAt = AuthSession.instance.expiresAt;
     if (expiresAt == null) return false;
     return !expiresAt.toUtc().isAfter(DateTime.now().toUtc().add(_refreshSkew));
   }
@@ -63,7 +63,7 @@ class ApiService {
   }
 
   Future<_RefreshOutcome> _performTokenRefresh() async {
-    final refreshToken = await AuthStorageService.instance.getRefreshToken();
+    final refreshToken = AuthSession.instance.refreshToken;
     if (refreshToken == null || refreshToken.isEmpty) {
       return _RefreshOutcome.missing;
     }
@@ -81,7 +81,7 @@ class ApiService {
           )
           .timeout(_timeout);
 
-      debugPrint('[API Refresh ${response.statusCode}] ${response.body}');
+      debugPrint('[API Refresh ${response.statusCode}]');
       if (response.statusCode == 401 || response.statusCode == 400) {
         return _RefreshOutcome.rejected;
       }
@@ -98,7 +98,10 @@ class ApiService {
 
       final nextRefresh = payload['refreshToken']?.toString();
       final expiresAt = DateTime.tryParse(payload['expiresAt']?.toString() ?? '');
-      await AuthStorageService.instance.saveSessionTokens(
+      if (AuthSession.instance.refreshToken != refreshToken) {
+        return _RefreshOutcome.unavailable;
+      }
+      AuthSession.instance.renew(
         token: accessToken,
         refreshToken: nextRefresh,
         expiresAt: expiresAt,
@@ -258,7 +261,7 @@ class ApiService {
         call: (headers) => _client.get(uri, headers: headers).timeout(_timeout),
       );
       final response = sent.response;
-      debugPrint('[API GET Paged Response ${response.statusCode}] ${response.body}');
+      debugPrint('[API GET Paged Response ${response.statusCode}]');
       NetworkStateHandler.instance.setConnectivity(true);
 
       if (response.statusCode == 401) {
@@ -459,7 +462,7 @@ class ApiService {
     T Function(dynamic json)? fromJsonT, {
     bool sessionExpired = false,
   }) {
-    debugPrint('[API Response ${response.statusCode}] ${response.body}');
+    debugPrint('[API Response ${response.statusCode}]');
 
     // A 401 only ends the session after refresh was attempted and rejected.
     if (response.statusCode == 401) {

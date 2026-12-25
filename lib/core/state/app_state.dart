@@ -5,7 +5,6 @@ import '../network/api_response.dart';
 import '../ui_states/utils/error_message_mapper.dart';
 import 'package:flutter/material.dart';
 
-import '../data/mock_data.dart';
 import '../models/booking_model.dart';
 import '../models/category_model.dart';
 import '../models/chat_model.dart';
@@ -18,13 +17,10 @@ import '../models/user_profile_model.dart';
 import '../models/vendor_detail_models.dart';
 import '../models/vendor_model.dart';
 import '../repositories/app_repository.dart';
-import '../services/auth_storage_service.dart';
 import '../services/location_service.dart';
 
 class AppState extends ChangeNotifier {
   AppState({AppRepository? repository}) : _repository = repository ?? ApiAppRepository() {
-    _flashCards = List<FlashCardModel>.of(MockData.flashCards);
-    _events = List<EventModel>.of(MockData.events);
     _categories = [];
     _popularServices = [];
     _nearbyVendors = [];
@@ -85,7 +81,8 @@ class AppState extends ChangeNotifier {
   String _exploreSelectedCategory = 'All';
   String _exploreSearchQuery = '';
   String _chatSearchQuery = '';
-  String _activeLocation = 'Hyderabad, India';
+  bool _locationSelected = false;
+  String _activeLocation = 'Select location';
 
   // Home Filter Parameters
   double _homeMinPrice = 0.0;
@@ -196,14 +193,6 @@ class AppState extends ChangeNotifier {
     for (final v in _nearbyVendors) {
       map[v.id] = v;
     }
-    if (map.isEmpty) {
-      for (final v in MockData.trendingVendors) {
-        map[v.id] = v;
-      }
-      for (final v in MockData.nearbyVendors) {
-        map[v.id] = v;
-      }
-    }
     return map.values.toList();
   }
 
@@ -229,9 +218,7 @@ class AppState extends ChangeNotifier {
   }
 
   List<VendorModel> get filteredExploreVendors {
-    final source = allVendors.isNotEmpty
-        ? allVendors
-        : [...MockData.trendingVendors, ...MockData.nearbyVendors];
+    final source = allVendors;
     final list = source.where((vendor) {
       final matchesQuery = _matchesQuery(vendor, _exploreSearchQuery);
       final matchesCat = _matchesCategoryName(vendor, _exploreSelectedCategory);
@@ -257,36 +244,18 @@ class AppState extends ChangeNotifier {
       return;
     }
     _profile = profile.copyWith(avatarUrl: _profile.avatarUrl);
-    // The repository also caches the profile returned by the request.
-    unawaited(AuthStorageService.instance.updateProfile(avatarUrl: _profile.avatarUrl));
   }
 
   Future<void> loadInitialData() async {
-    final revision = _avatarRevision;
     _isLoadingInitial = true;
     notifyListeners();
 
     try {
-      // 1. Saved location & profile from local storage
-      final savedLoc = await AuthStorageService.instance.getSavedLocation();
-      if (savedLoc != null && savedLoc.isNotEmpty) {
-        _activeLocation = savedLoc;
-      }
-      final savedProf = await AuthStorageService.instance.getSavedProfile();
-      if (savedProf != null) {
-        _applyProfile(savedProf, revision);
-        if ((savedLoc == null || savedLoc.isEmpty) && savedProf.location.isNotEmpty) {
-          _activeLocation = savedProf.location;
-        }
-        notifyListeners();
-      }
-
-      // 2. Fetch categories, flash cards, popular services, events
       final catsFuture = _repository.getCategories();
       final flashCardsFuture = _repository.getFlashCards();
       final eventsFuture = _repository.getEvents();
       final popularServicesFuture = _repository.getPopularServices();
-      final profileFuture = _repository.getUserProfile();
+      final profileFuture = refreshProfile();
       final bookingsFuture = _repository.getBookings();
       final trendingFuture = _repository.getTrendingVendors();
       final nearbyFuture = _repository.getNearbyVendors();
@@ -303,23 +272,12 @@ class AppState extends ChangeNotifier {
       ]);
 
       _categories = results[0] as List<CategoryModel>;
-      final flashList = results[1] as List<FlashCardModel>;
-      _flashCards = flashList.isNotEmpty ? flashList : List<FlashCardModel>.of(MockData.flashCards);
-      final eventsList = results[2] as List<EventModel>;
-      _events = eventsList.isNotEmpty ? eventsList : List<EventModel>.of(MockData.events);
+      _flashCards = results[1] as List<FlashCardModel>;
+      _events = results[2] as List<EventModel>;
       _popularServices = results[3] as List<ServiceModel>;
-      _applyProfile(results[4] as UserProfileModel, revision);
-      if (_profile.location.isNotEmpty && (savedLoc == null || savedLoc.isEmpty)) {
-        _activeLocation = _profile.location;
-      }
       _bookings = results[5] as List<BookingModel>;
       _trendingVendors = results[6] as List<VendorModel>;
       _nearbyVendors = results[7] as List<VendorModel>;
-
-      // Check favorites
-      final favorites = await AuthStorageService.instance.getFavoriteVendorIds();
-      _trendingVendors = _trendingVendors.map((v) => v.copyWith(isFavorite: favorites.contains(v.id))).toList();
-      _nearbyVendors = _nearbyVendors.map((v) => v.copyWith(isFavorite: favorites.contains(v.id))).toList();
     } catch (e) {
       debugPrint('[AppState loadInitialData Error] $e');
     } finally {
@@ -335,10 +293,8 @@ class AppState extends ChangeNotifier {
     try {
       final trending = await _repository.getTrendingVendors();
       final nearby = await _repository.getNearbyVendors();
-      final favorites = await AuthStorageService.instance.getFavoriteVendorIds();
-
-      _trendingVendors = trending.map((v) => v.copyWith(isFavorite: favorites.contains(v.id))).toList();
-      _nearbyVendors = nearby.map((v) => v.copyWith(isFavorite: favorites.contains(v.id))).toList();
+      _trendingVendors = trending;
+      _nearbyVendors = nearby;
       _vendorsError = null;
     } catch (e) {
       _vendorsError = ErrorMessageMapper.map(e);
@@ -388,6 +344,7 @@ class AppState extends ChangeNotifier {
     await Future.wait([
       refreshProfile(),
       refreshBookings(),
+      refreshHome(),
     ]);
   }
 
@@ -395,8 +352,7 @@ class AppState extends ChangeNotifier {
     try {
       final revision = _avatarRevision;
       _applyProfile(await _repository.getUserProfile(), revision);
-      final savedLoc = await AuthStorageService.instance.getSavedLocation();
-      if (_profile.location.isNotEmpty && (savedLoc == null || savedLoc.isEmpty)) {
+      if (_profile.location.isNotEmpty && !_locationSelected) {
         _activeLocation = _profile.location;
       }
       notifyListeners();
@@ -536,9 +492,7 @@ class AppState extends ChangeNotifier {
   /// Returns candidates/vendors tailored for a specific event (e.g. Marriage)
   /// and optionally filtered by a specific arrangement category (e.g. Photography).
   List<VendorModel> getVendorsForEvent(EventModel event, {String? categoryName}) {
-    final all = allVendors.isNotEmpty
-        ? allVendors
-        : [...MockData.trendingVendors, ...MockData.nearbyVendors];
+    final all = allVendors;
 
     if (categoryName != null &&
         categoryName.isNotEmpty &&
@@ -616,14 +570,6 @@ class AppState extends ChangeNotifier {
     required String email,
     String? mobile,
   }) async {
-    _profile = _profile.copyWith(
-      name: name,
-      email: email,
-      mobile: mobile ?? _profile.mobile,
-      isUserOnboarded: true,
-    );
-    notifyListeners();
-
     final revision = _avatarRevision;
     final res = await _repository.updateUserProfile(name: name, email: email, mobile: mobile);
     if (res.success && res.data != null) {
@@ -638,16 +584,18 @@ class AppState extends ChangeNotifier {
     _avatarRevision++;
     _profile = _profile.copyWith(avatarUrl: avatarUrl);
     notifyListeners();
-    await AuthStorageService.instance.updateProfile(avatarUrl: avatarUrl);
   }
 
   Future<void> setNotificationsEnabled(bool enabled) async {
     _profile = _profile.copyWith(notificationsEnabled: enabled);
     notifyListeners();
-    await AuthStorageService.instance.updateProfile(notificationsEnabled: enabled);
   }
 
   void resetAuth() {
+    _locationSelected = false;
+    _activeLocation = 'Select location';
+    _trendingVendors = [];
+    _nearbyVendors = [];
     _profile = const UserProfileModel(
       name: '',
       mobile: '',
@@ -662,9 +610,9 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> updateLocation(LocationResult result) async {
+    _locationSelected = true;
     _activeLocation = result.formattedAddress;
     notifyListeners();
-    await AuthStorageService.instance.saveLocation(result.formattedAddress);
   }
 
   Future<void> toggleFavorite(String vendorId) async {
@@ -672,13 +620,6 @@ class AppState extends ChangeNotifier {
     _trendingVendors = _toggleFavoriteInList(_trendingVendors, vendorId);
     notifyListeners();
 
-    final favorites = await AuthStorageService.instance.getFavoriteVendorIds();
-    if (favorites.contains(vendorId)) {
-      favorites.remove(vendorId);
-    } else {
-      favorites.add(vendorId);
-    }
-    await AuthStorageService.instance.saveFavoriteVendorIds(favorites);
   }
 
   bool hasActiveBookingForVendor(String vendorId) {

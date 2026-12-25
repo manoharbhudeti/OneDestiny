@@ -15,7 +15,7 @@ import '../models/vendor_model.dart';
 import '../network/api_response.dart';
 import '../services/api_service.dart';
 import '../services/analytics_service.dart';
-import '../services/auth_storage_service.dart';
+import '../services/auth_session.dart';
 
 abstract class AppRepository {
   Future<List<FlashCardModel>> getFlashCards();
@@ -175,20 +175,17 @@ class ApiAppRepository implements AppRepository {
         queryParams['sortBy'] = sortBy;
       }
 
-      final userId = await AuthStorageService.instance.getUserId();
+      final userId = AuthSession.instance.userId;
       if (userId != null && userId > 0) {
         queryParams['userId'] = userId.toString();
       }
-
-      final favorites = await AuthStorageService.instance.getFavoriteVendorIds();
 
       final paged = await ApiService.instance.getPaged<VendorModel>(
         url: ApiConfig.clientVendors,
         queryParams: queryParams,
         fromJsonItem: (json) {
           final map = json as Map<String, dynamic>;
-          final id = map['id']?.toString() ?? '';
-          return VendorModel.fromJson(map, isFavorite: favorites.contains(id));
+          return VendorModel.fromJson(map);
         },
         requiresAuth: true,
       );
@@ -203,7 +200,7 @@ class ApiAppRepository implements AppRepository {
   @override
   Future<VendorFullProfile?> getVendorProfile(int vendorId) async {
     try {
-      final userId = await AuthStorageService.instance.getUserId();
+      final userId = AuthSession.instance.userId;
       final queryParams = <String, String>{};
       if (userId != null && userId > 0) {
         queryParams['userId'] = userId.toString();
@@ -433,7 +430,7 @@ class ApiAppRepository implements AppRepository {
   @override
   Future<List<ChatMessageModel>> getMessages(String conversationId, {int? vendorId}) async {
     try {
-      final currentUserId = await AuthStorageService.instance.getUserId();
+      final currentUserId = AuthSession.instance.userId;
       final queryParams = <String, String>{};
       final parsedConvId = int.tryParse(conversationId);
       final partyId = vendorId ?? parsedConvId;
@@ -475,7 +472,7 @@ class ApiAppRepository implements AppRepository {
     required String text,
   }) async {
     try {
-      final currentUserId = await AuthStorageService.instance.getUserId();
+      final currentUserId = AuthSession.instance.userId;
       final recipientId = vendorId ?? conversationId;
       final res = await ApiService.instance.post<ChatMessageModel>(
         url: ApiConfig.chatSend,
@@ -518,42 +515,15 @@ class ApiAppRepository implements AppRepository {
 
   @override
   Future<UserProfileModel> getUserProfile() async {
-    final saved = await AuthStorageService.instance.getSavedProfile();
-
-    try {
-      final res = await ApiService.instance.get<UserProfileModel>(
-        url: ApiConfig.accountProfile,
-        fromJsonT: (json) => UserProfileModel.fromJson(json as Map<String, dynamic>),
-        requiresAuth: true,
-      );
-      if (res.success && res.data != null && res.data!.name.isNotEmpty && res.data!.name != 'User') {
-        await AuthStorageService.instance.updateProfile(
-          userId: res.data!.userId,
-          name: res.data!.name,
-          email: res.data!.email,
-          mobile: res.data!.mobile,
-          avatarUrl: res.data!.avatarUrl,
-          location: res.data!.location,
-          notificationsEnabled: res.data!.notificationsEnabled,
-          isUserOnboarded: res.data!.isUserOnboarded,
-        );
-        return res.data!;
-      }
-    } catch (e) {
-      debugPrint('[ApiAppRepository getUserProfile Error] $e');
-    }
-
-    if (saved != null) {
-      return saved;
-    }
-
-    return const UserProfileModel(
-      name: 'User',
-      mobile: '',
-      email: '',
-      avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
-      notificationsEnabled: true,
+    final res = await ApiService.instance.get<UserProfileModel>(
+      url: ApiConfig.accountProfile,
+      fromJsonT: (json) => UserProfileModel.fromJson(json as Map<String, dynamic>),
+      requiresAuth: true,
     );
+    if (!res.success || res.data == null) {
+      throw StateError(res.message);
+    }
+    return res.data!;
   }
 
   @override
@@ -572,16 +542,6 @@ class ApiAppRepository implements AppRepository {
       fromJsonT: (json) => UserProfileModel.fromJson(json as Map<String, dynamic>),
       requiresAuth: true,
     );
-
-    if (res.success) {
-      await AuthStorageService.instance.updateProfile(
-        userId: res.data?.userId,
-        name: name,
-        email: email,
-        mobile: mobile,
-        isUserOnboarded: true,
-      );
-    }
 
     return res;
   }

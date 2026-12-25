@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../../firebase_options.dart';
 import 'auth_service.dart';
-import 'auth_storage_service.dart';
+import 'auth_session.dart';
 
 class FcmPush {
   final String type;
@@ -179,7 +179,7 @@ class FcmNotificationService {
   }
 
   Future<void> _uploadToken(String token) async {
-    final authToken = await AuthStorageService.instance.getToken();
+    final authToken = AuthSession.instance.token;
     if (authToken == null || authToken.isEmpty) return;
     await AuthService.instance.updateFcmToken(token);
   }

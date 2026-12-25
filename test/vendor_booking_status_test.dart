@@ -1,12 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:one_destiny_customer_app/core/models/vendor_model.dart';
 import 'package:one_destiny_customer_app/core/models/vendor_detail_models.dart';
 import 'package:one_destiny_customer_app/core/state/app_state.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  SharedPreferences.setMockInitialValues({});
   group('VendorModel Booking Status Parsing Tests', () {
     test('VendorModel.fromJson parses bookingStatus, bookingId, and computes hasActiveBooking for Pending', () {
       final json = {

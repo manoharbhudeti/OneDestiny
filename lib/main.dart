@@ -3,7 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'core/data/mock_data.dart';
 import 'core/services/analytics_service.dart';
-import 'core/services/auth_storage_service.dart';
+import 'core/services/auth_session.dart';
 import 'core/ui_states/ui_states.dart';
 import 'features/auth/views/login_screen.dart';
 import 'features/favorites/views/favorites_screen.dart';
@@ -67,7 +67,7 @@ class _OneDestinyAppState extends State<OneDestinyApp> {
         : ThemeMode.light;
     _themeModeNotifier.value = initialTheme;
     _sessionSubscription = NetworkStateHandler.instance.sessionExpiredStream.listen((_) async {
-      await AuthStorageService.instance.clearAuth();
+      AuthSession.instance.clear();
       _handleSessionExpired();
     });
     _pushSubscription = FcmNotificationService.instance.listen(_handlePush);

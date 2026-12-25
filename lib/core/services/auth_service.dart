@@ -4,7 +4,7 @@ import '../config/api_config.dart';
 import '../network/api_response.dart';
 import 'api_service.dart';
 import 'analytics_service.dart';
-import 'auth_storage_service.dart';
+import 'auth_session.dart';
 import 'device_info_service.dart';
 import 'fcm_notification_service.dart';
 
@@ -419,7 +419,7 @@ class AuthService {
     try {
       await AnalyticsService.instance.setUserId(null);
     } catch (_) {}
-    await AuthStorageService.instance.clearAuth();
+    AuthSession.instance.clear();
   }
 
   Future<bool> updateFcmToken(String fcmToken) async {
@@ -475,35 +475,14 @@ class AuthService {
     final user = data['user'] as Map<String, dynamic>? ?? {};
 
     final userId = user['id'] as int? ?? 0;
-    final name = user['name']?.toString() ?? 'User';
-    final email = user['email']?.toString() ?? '';
-    final phone = user['phone']?.toString();
     final role = user['role']?.toString() ?? 'User';
-    final avatarUrl = user['profileImageUrl']?.toString();
-    final userCode = user['cid']?.toString() ??
-        user['user_id']?.toString() ??
-        user['userCode']?.toString() ??
-        user['vid']?.toString() ??
-        (userId > 0 ? 'C${userId.toString().padLeft(6, '0')}' : '');
-    final isUserOnboarded = (user['isUserOnboarded'] as bool?) ??
-        (user['is_user_onboarded'] as bool?) ??
-        (data['isOnboardingComplete'] as bool?) ??
-        (data['is_onboarding_complete'] as bool?) ??
-        false;
 
     if (token.isNotEmpty) {
-      await AuthStorageService.instance.saveAuthData(
+      AuthSession.instance.start(
         token: token,
         refreshToken: refreshToken,
         expiresAt: expiresAt,
         userId: userId,
-        userCode: userCode,
-        name: name,
-        email: email,
-        phone: phone,
-        role: role,
-        avatarUrl: avatarUrl,
-        isUserOnboarded: isUserOnboarded,
       );
 
       // Acquire and register FCM token right after successful login
