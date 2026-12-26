@@ -220,11 +220,15 @@ class VendorDetailScreen extends StatelessWidget {
                 final activeBooking = appState.getActiveBookingForVendor(currentVendor.id);
                 final status = currentVendor.bookingStatus ?? activeBooking?.status;
                 final isConfirmed = status?.toUpperCase() == 'CONFIRMED';
+                final isRequested = status?.toUpperCase() == 'Pending';
 
                 return Expanded(
                   child: ElevatedButton.icon(
                     onPressed: () async {
                       if(isConfirmed){
+                        return;
+                      }
+                      if(isRequested){
                         return;
                       }
                       if (hasActiveBooking) {
