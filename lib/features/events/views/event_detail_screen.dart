@@ -4,6 +4,7 @@ import '../../../core/models/event_model.dart';
 import '../../../core/models/vendor_model.dart';
 import '../../../core/state/app_state_scope.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/booking_request_dialog.dart';
 import '../../vendor_detail/views/vendor_detail_screen.dart';
@@ -380,7 +381,12 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
 
       // BOTTOM CONCIERGE BAR
       bottomNavigationBar: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          10,
+          20,
+          AppTheme.compactFooterBottomInset(context, minGap: 8.0),
+        ),
         decoration: BoxDecoration(
           color: isDark ? AppColors.darkSurface : Colors.white,
           border: Border(top: BorderSide(color: borderColor)),
@@ -392,8 +398,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
             ),
           ],
         ),
-        child: SafeArea(
-          child: Row(
+        child: Row(
             children: [
               Expanded(
                 child: Column(
@@ -444,7 +449,6 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
               ),
             ],
           ),
-        ),
       ),
     );
   }

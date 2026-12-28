@@ -77,6 +77,10 @@ class _UserOnboardingScreenState extends State<UserOnboardingScreen> {
       setState(() => _loading = false);
 
       if (res.success) {
+        final appState = AppStateScope.read(context);
+        if (!appState.hasSelectedLocation) {
+          appState.requestFirstLoginLocationPrompt();
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: AppColors.darkPrimaryBurgundy,
@@ -141,12 +145,12 @@ class _UserOnboardingScreenState extends State<UserOnboardingScreen> {
 
               // Brand Emblem Logo Header
               Image.asset(
-                'assets/images/one_destiny_logo_transparent.png',
+                'assets/images/onedestiny_full_logo.png',
                 width: logoWidth,
                 fit: BoxFit.contain,
                 filterQuality: FilterQuality.high,
                 errorBuilder: (context, error, stackTrace) => Image.asset(
-                  'assets/images/one_destiny_logo.png',
+                  'assets/images/one_destiny_logo_transparent.png',
                   width: logoWidth,
                   fit: BoxFit.contain,
                 ),

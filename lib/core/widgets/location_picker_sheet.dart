@@ -8,11 +8,15 @@ import '../theme/app_typography.dart';
 class LocationPickerBottomSheet extends StatefulWidget {
   final String currentSelection;
   final ValueChanged<LocationResult> onLocationSelected;
+  final bool autoDetectCurrentLocation;
+  final Future<LocationResult?> Function()? gpsFetcher;
 
   const LocationPickerBottomSheet({
     super.key,
     required this.currentSelection,
     required this.onLocationSelected,
+    this.autoDetectCurrentLocation = false,
+    this.gpsFetcher,
   });
 
   @override
@@ -22,26 +26,24 @@ class LocationPickerBottomSheet extends StatefulWidget {
 class _LocationPickerBottomSheetState extends State<LocationPickerBottomSheet> {
   bool _isDetectingGps = false;
   String? _gpsCoordinatesText;
+  LocationResult? _detectedGpsResult;
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
 
-  List<Map<String, dynamic>> _popularCities = [
-    {'name': 'Hyderabad', 'lat': 17.3850, 'lng': 78.4867, 'state': 'Telangana'},
-    {'name': 'Bengaluru', 'lat': 12.9716, 'lng': 77.5946, 'state': 'Karnataka'},
-    {'name': 'Mumbai', 'lat': 19.0760, 'lng': 72.8777, 'state': 'Maharashtra'},
-    {'name': 'Delhi NCR', 'lat': 28.7041, 'lng': 77.1025, 'state': 'Delhi'},
-    {'name': 'Chennai', 'lat': 13.0827, 'lng': 80.2707, 'state': 'Tamil Nadu'},
-    {'name': 'Pune', 'lat': 18.5204, 'lng': 73.8567, 'state': 'Maharashtra'},
-    {'name': 'Kolkata', 'lat': 22.5726, 'lng': 88.3639, 'state': 'West Bengal'},
-    {'name': 'Jaipur', 'lat': 26.9124, 'lng': 75.7873, 'state': 'Rajasthan'},
-    {'name': 'Ahmedabad', 'lat': 23.0225, 'lng': 72.5714, 'state': 'Gujarat'},
-    {'name': 'Chandigarh', 'lat': 30.7333, 'lng': 76.7794, 'state': 'Punjab'},
-  ];
+  bool _isLoadingCities = true;
+  List<Map<String, dynamic>> _popularCities = [];
 
   @override
   void initState() {
     super.initState();
     _loadBackendCities();
+    if (widget.autoDetectCurrentLocation) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _handleGpsFetch(closeOnSuccess: false);
+        }
+      });
+    }
   }
 
   @override
@@ -52,26 +54,45 @@ class _LocationPickerBottomSheetState extends State<LocationPickerBottomSheet> {
 
   Future<void> _loadBackendCities() async {
     try {
-      final cities = await LocationBackendService.instance.getCities();
-      if (cities.isNotEmpty && mounted) {
+      final states = await LocationBackendService.instance.getStates();
+      final List<Map<String, dynamic>> loaded = [];
+      if (states.isNotEmpty) {
+        final cityGroups = await Future.wait(
+          states.map((state) async {
+            final cities = await LocationBackendService.instance.getCities(stateId: state.id);
+            return cities.map((c) => <String, dynamic>{
+                  'name': c.name,
+                  'lat': c.latitude,
+                  'lng': c.longitude,
+                  'state': (c.stateName != null && c.stateName!.isNotEmpty) ? c.stateName! : state.name,
+                });
+          }),
+        );
+        for (final group in cityGroups) {
+          loaded.addAll(group);
+        }
+      }
+      if (mounted) {
         setState(() {
-          _popularCities = cities.map((c) => {
-            'name': c.name,
-            'lat': c.latitude != 0.0 ? c.latitude : 17.3850,
-            'lng': c.longitude != 0.0 ? c.longitude : 78.4867,
-            'state': c.stateName ?? 'India',
-          }).toList();
+          _popularCities = loaded;
+          _isLoadingCities = false;
         });
       }
-    } catch (_) {}
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _isLoadingCities = false;
+        });
+      }
+    }
   }
 
-  Future<void> _handleGpsFetch() async {
+  Future<void> _handleGpsFetch({bool closeOnSuccess = true}) async {
     setState(() {
       _isDetectingGps = true;
     });
 
-    final result = await LocationService.getCurrentLocation();
+    final result = await (widget.gpsFetcher?.call() ?? LocationService.getCurrentLocation());
 
     if (mounted) {
       setState(() {
@@ -80,38 +101,48 @@ class _LocationPickerBottomSheetState extends State<LocationPickerBottomSheet> {
 
       if (result != null) {
         setState(() {
-          _gpsCoordinatesText = 'Lat: ${result.latitude.toStringAsFixed(4)}°, Lng: ${result.longitude.toStringAsFixed(4)}°';
+          _detectedGpsResult = result;
+          _gpsCoordinatesText =
+              'Lat: ${result.latitude.toStringAsFixed(4)}°, Lng: ${result.longitude.toStringAsFixed(4)}°';
         });
 
         // Pass captured coordinates & location back
         widget.onLocationSelected(result);
-        Navigator.of(context).pop();
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: AppColors.darkPrimaryBurgundy,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            content: Row(
-              children: [
-                const Icon(Icons.my_location_rounded, color: AppColors.accentGold, size: 20),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'GPS Location Updated: ${result.latitude.toStringAsFixed(4)}°, ${result.longitude.toStringAsFixed(4)}°',
-                    style: const TextStyle(color: Colors.white, fontSize: 13),
+        if (closeOnSuccess) {
+          Navigator.of(context).pop();
+
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              backgroundColor: AppColors.darkPrimaryBurgundy,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              content: Row(
+                children: [
+                  const Icon(Icons.my_location_rounded, color: AppColors.accentGold, size: 20),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'GPS Location Updated: ${result.latitude.toStringAsFixed(4)}°, ${result.longitude.toStringAsFixed(4)}°',
+                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        );
+          );
+        }
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Location permission denied. Please select a city manually.'),
-          ),
-        );
+        setState(() {
+          _gpsCoordinatesText = 'Location permission unavailable. Select a city below.';
+        });
+        if (closeOnSuccess) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Location permission denied. Please select a city manually.'),
+            ),
+          );
+        }
       }
     }
   }
@@ -163,9 +194,12 @@ class _LocationPickerBottomSheetState extends State<LocationPickerBottomSheet> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Select Event Location',
-                style: AppTypography.heading(context).copyWith(fontSize: 18),
+              Expanded(
+                child: Text(
+                  'Select Event Location',
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.heading(context).copyWith(fontSize: 18),
+                ),
               ),
               IconButton(
                 onPressed: () => Navigator.of(context).pop(),
@@ -179,7 +213,16 @@ class _LocationPickerBottomSheetState extends State<LocationPickerBottomSheet> {
 
           // Detect GPS Location Button
           InkWell(
-            onTap: _isDetectingGps ? null : _handleGpsFetch,
+            onTap: _isDetectingGps
+                ? null
+                : () {
+                    if (_detectedGpsResult != null) {
+                      widget.onLocationSelected(_detectedGpsResult!);
+                      Navigator.of(context).pop();
+                    } else {
+                      _handleGpsFetch();
+                    }
+                  },
             borderRadius: BorderRadius.circular(16),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -220,7 +263,11 @@ class _LocationPickerBottomSheetState extends State<LocationPickerBottomSheet> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          _isDetectingGps ? 'Fetching GPS Coordinates...' : 'Use Current Location (GPS)',
+                          _isDetectingGps
+                              ? 'Fetching GPS Coordinates...'
+                              : (_detectedGpsResult != null
+                                  ? 'Current Location Detected (Tap to Confirm)'
+                                  : 'Use Current Location (GPS)'),
                           style: AppTypography.subtitle(context).copyWith(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
@@ -295,14 +342,19 @@ class _LocationPickerBottomSheetState extends State<LocationPickerBottomSheet> {
 
           // City List inside Expanded
           Expanded(
-            child: filteredCities.isEmpty
-                ? Center(
-                    child: Text(
-                      'No matching cities found',
-                      style: AppTypography.description(context, isSecondary: true),
-                    ),
-                  )
-                : ListView.separated(
+            child: _isLoadingCities && _popularCities.isEmpty
+                ? const Center(child: CircularProgressIndicator())
+                : filteredCities.isEmpty
+                    ? Center(
+                        child: Text(
+                          _searchQuery.trim().isEmpty
+                              ? 'No cities available yet. Use Current Location (GPS) above.'
+                              : 'No matching cities found',
+                          textAlign: TextAlign.center,
+                          style: AppTypography.description(context, isSecondary: true),
+                        ),
+                      )
+                    : ListView.separated(
                     physics: const BouncingScrollPhysics(),
                     itemCount: filteredCities.length,
                     separatorBuilder: (context, index) => Divider(height: 1, color: borderColor.withValues(alpha: 0.5)),

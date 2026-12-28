@@ -252,6 +252,10 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   }
 
   void _navigateToHome() {
+    final appState = AppStateScope.read(context);
+    if (!appState.hasSelectedLocation) {
+      appState.requestFirstLoginLocationPrompt();
+    }
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(
@@ -301,12 +305,12 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
               // Brand Emblem Logo
               Image.asset(
-                'assets/images/one_destiny_logo_transparent.png',
+                'assets/images/onedestiny_full_logo.png',
                 width: logoWidth,
                 fit: BoxFit.contain,
                 filterQuality: FilterQuality.high,
                 errorBuilder: (context, error, stackTrace) => Image.asset(
-                  'assets/images/one_destiny_logo.png',
+                  'assets/images/one_destiny_logo_transparent.png',
                   width: logoWidth,
                   fit: BoxFit.contain,
                 ),

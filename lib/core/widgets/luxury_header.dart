@@ -22,9 +22,9 @@ class LuxuryHeader extends StatefulWidget {
 
   const LuxuryHeader({
     super.key,
-    this.greeting = 'Hello, Manohar 👋',
-    this.location = 'Hyderabad, India',
-    this.avatarUrl = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
+    this.greeting = 'OneDestiny',
+    this.location = 'Select location',
+    this.avatarUrl = '',
     this.onThemeToggle,
     this.onProfileTap,
     this.onNavigateToTab,
@@ -128,7 +128,6 @@ class _LuxuryHeaderState extends State<LuxuryHeader> with SingleTickerProviderSt
     final logoHeight = isSmallScreen
         ? 38.0
         : (isDesktop ? 48.0 : (isTablet ? 46.0 : 44.0));
-    final avatarSize = isSmallScreen ? 30.0 : (isDesktop ? 36.0 : 34.0);
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
@@ -154,10 +153,21 @@ class _LuxuryHeaderState extends State<LuxuryHeader> with SingleTickerProviderSt
             right: -20,
             top: -20,
             child: Opacity(
-              opacity: 0.10,
+              opacity: isDark ? 0.16 : 0.10,
               child: CustomPaint(
                 size: const Size(140, 140),
                 painter: GoldLineArtPainter(color: AppColors.accentGold),
+              ),
+            ),
+          ),
+          // Matching Curved Gold Border Line along bottom contour (like footer)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(
+                painter: _HeaderBottomGoldBorderPainter(
+                  color: AppColors.accentGold.withValues(alpha: isDark ? 0.45 : 0.4),
+                  radius: 20.0,
+                ),
               ),
             ),
           ),
@@ -190,14 +200,14 @@ class _LuxuryHeaderState extends State<LuxuryHeader> with SingleTickerProviderSt
                           Expanded(
                             child: Row(
                               children: [
-                                // Sharp Logo without tagline
+                                // Sharp Brand Logo
                                 Image.asset(
-                                  'assets/images/one_destiny_logo_transparent.png',
+                                  'assets/images/onedestiny_header_logo.png',
                                   height: logoHeight,
                                   fit: BoxFit.contain,
                                   filterQuality: FilterQuality.high,
                                   errorBuilder: (context, error, stackTrace) => Image.asset(
-                                    'assets/images/one_destiny_logo.png',
+                                    'assets/images/one_destiny_logo_transparent.png',
                                     height: logoHeight,
                                     fit: BoxFit.contain,
                                     filterQuality: FilterQuality.high,
@@ -285,120 +295,142 @@ class _LuxuryHeaderState extends State<LuxuryHeader> with SingleTickerProviderSt
 
                           SizedBox(width: isSmallScreen ? 4 : 8),
 
-                          // Actions Row: Notifications Bell, Dynamic Animated Theme Toggle & Profile Avatar
+                          // Actions Capsule: Theme Mode • Notifications • Profile Avatar
                           Builder(
                             builder: (context) {
                               final unreadCount = AppStateScope.of(context).unreadNotificationCount;
-                              return Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  // Notification Bell Icon with Badge Indicator
-                                  Stack(
-                                    children: [
-                                      IconButton(
-                                        padding: EdgeInsets.all(isSmallScreen ? 2 : 4),
-                                        constraints: const BoxConstraints(),
-                                        visualDensity: VisualDensity.compact,
-                                        onPressed: () {
-                                          Navigator.of(context).push(
-                                            MaterialPageRoute(
-                                              builder: (_) => const NotificationCenterScreen(),
-                                            ),
+                              final actionBtnSize = isSmallScreen ? 26.0 : (isDesktop ? 32.0 : 30.0);
+                              final capsuleAvatarSize = isSmallScreen ? 28.0 : (isDesktop ? 34.0 : 32.0);
+
+                              return Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: isSmallScreen ? 4 : 5,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.transparent,
+                                  borderRadius: BorderRadius.circular(9999),
+                                  border: Border.all(
+                                    color: AppColors.accentGold.withValues(alpha: 0.35),
+                                    width: 1.0,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    // 1. Dynamic Animated Theme Switcher
+                                    _HeaderActionButton(
+                                      size: actionBtnSize,
+                                      tooltip: 'Toggle Theme',
+                                      onTap: widget.onThemeToggle,
+                                      child: AnimatedSwitcher(
+                                        duration: const Duration(milliseconds: 380),
+                                        transitionBuilder: (Widget child, Animation<double> animation) {
+                                          return RotationTransition(
+                                            turns: Tween<double>(begin: 0.25, end: 1.0).animate(animation),
+                                            child: ScaleTransition(scale: animation, child: child),
                                           );
                                         },
-                                        icon: Icon(
-                                          Icons.notifications_outlined,
-                                          color: AppColors.accentGold,
-                                          size: isSmallScreen ? 20 : 22,
+                                        child: Icon(
+                                          isDark ? Icons.wb_sunny_rounded : Icons.nightlight_round,
+                                          key: ValueKey<bool>(isDark),
+                                          color: AppColors.accentGoldLight,
+                                          size: isSmallScreen ? 15 : 17,
                                         ),
-                                        tooltip: 'Notifications',
                                       ),
-                                      if (unreadCount > 0)
-                                        Positioned(
-                                          right: 2,
-                                          top: 2,
-                                          child: Container(
-                                            padding: const EdgeInsets.all(2),
-                                            decoration: const BoxDecoration(
-                                              color: AppColors.error,
-                                              shape: BoxShape.circle,
-                                            ),
-                                            constraints: const BoxConstraints(
-                                              minWidth: 8,
-                                              minHeight: 8,
-                                            ),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                  SizedBox(width: isSmallScreen ? 2 : 4),
-
-                                  // Dynamic Animated Theme Switcher Icon
-                                  AnimatedSwitcher(
-                                    duration: const Duration(milliseconds: 380),
-                                    transitionBuilder: (Widget child, Animation<double> animation) {
-                                      return RotationTransition(
-                                        turns: Tween<double>(begin: 0.25, end: 1.0).animate(animation),
-                                        child: ScaleTransition(scale: animation, child: child),
-                                      );
-                                    },
-                                    child: IconButton(
-                                      key: ValueKey<bool>(isDark),
-                                      padding: EdgeInsets.all(isSmallScreen ? 2 : 4),
-                                      constraints: const BoxConstraints(),
-                                      visualDensity: VisualDensity.compact,
-                                      onPressed: widget.onThemeToggle,
-                                      icon: Icon(
-                                        isDark ? Icons.wb_sunny_rounded : Icons.nightlight_round,
-                                        color: AppColors.accentGold,
-                                        size: isSmallScreen ? 18 : 20,
-                                      ),
-                                      tooltip: 'Toggle Theme',
                                     ),
-                                  ),
-                                  SizedBox(width: isSmallScreen ? 4 : 8),
 
-                                  // Interactive Profile Avatar
-                                  GestureDetector(
-                                    onTapDown: (_) => setState(() => _isAvatarPressed = true),
-                                    onTapUp: (_) => setState(() => _isAvatarPressed = false),
-                                    onTapCancel: () => setState(() => _isAvatarPressed = false),
-                                    child: AnimatedScale(
-                                      scale: _isAvatarPressed ? 0.92 : 1.0,
-                                      duration: const Duration(milliseconds: 150),
-                                      child: Material(
-                                        color: Colors.transparent,
-                                        shape: const CircleBorder(),
-                                        clipBehavior: Clip.antiAlias,
-                                        child: InkWell(
-                                          onTap: widget.onProfileTap,
-                                          customBorder: const CircleBorder(),
-                                          child: Container(
-                                            width: avatarSize,
-                                            height: avatarSize,
-                                            decoration: BoxDecoration(
-                                              shape: BoxShape.circle,
-                                              border: Border.all(
-                                                color: AppColors.accentGold,
-                                                width: 1.5,
+                                    Container(
+                                      width: 1,
+                                      height: 16,
+                                      margin: EdgeInsets.symmetric(horizontal: isSmallScreen ? 3 : 5),
+                                      color: AppColors.accentGold.withValues(alpha: 0.22),
+                                    ),
+
+                                    // 2. Notification Bell with Crisp Unread Badge
+                                    Stack(
+                                      clipBehavior: Clip.none,
+                                      children: [
+                                        _HeaderActionButton(
+                                          size: actionBtnSize,
+                                          tooltip: 'Notifications',
+                                          onTap: () {
+                                            Navigator.of(context).push(
+                                              MaterialPageRoute(
+                                                builder: (_) => const NotificationCenterScreen(),
                                               ),
-                                              boxShadow: [
-                                                BoxShadow(
-                                                  color: Colors.black.withValues(alpha: 0.2),
-                                                  blurRadius: 4,
-                                                  offset: const Offset(0, 2),
+                                            );
+                                          },
+                                          child: Icon(
+                                            Icons.notifications_none_rounded,
+                                            color: AppColors.accentGoldLight,
+                                            size: isSmallScreen ? 16 : 18,
+                                          ),
+                                        ),
+                                        if (unreadCount > 0)
+                                          Positioned(
+                                            right: 1,
+                                            top: 1,
+                                            child: Container(
+                                              width: 8,
+                                              height: 8,
+                                              decoration: BoxDecoration(
+                                                color: AppColors.error,
+                                                shape: BoxShape.circle,
+                                                border: Border.all(
+                                                  color: isDark ? AppColors.darkSurface : primaryColor,
+                                                  width: 1.2,
                                                 ),
-                                              ],
+                                              ),
                                             ),
-                                            child: ClipOval(
-                                              child: _buildHeaderAvatarImage(widget.avatarUrl),
+                                          ),
+                                      ],
+                                    ),
+
+                                    SizedBox(width: isSmallScreen ? 4 : 6),
+
+                                    // 3. Interactive Gold-Rimmed Profile Avatar
+                                    GestureDetector(
+                                      onTapDown: (_) => setState(() => _isAvatarPressed = true),
+                                      onTapUp: (_) => setState(() => _isAvatarPressed = false),
+                                      onTapCancel: () => setState(() => _isAvatarPressed = false),
+                                      child: AnimatedScale(
+                                        scale: _isAvatarPressed ? 0.92 : 1.0,
+                                        duration: const Duration(milliseconds: 150),
+                                        child: Material(
+                                          color: Colors.transparent,
+                                          shape: const CircleBorder(),
+                                          clipBehavior: Clip.antiAlias,
+                                          child: InkWell(
+                                            onTap: widget.onProfileTap,
+                                            customBorder: const CircleBorder(),
+                                            child: Container(
+                                              width: capsuleAvatarSize,
+                                              height: capsuleAvatarSize,
+                                              decoration: BoxDecoration(
+                                                shape: BoxShape.circle,
+                                                border: Border.all(
+                                                  color: AppColors.accentGold,
+                                                  width: 1.6,
+                                                ),
+                                                boxShadow: [
+                                                  BoxShadow(
+                                                    color: AppColors.accentGold.withValues(alpha: 0.25),
+                                                    blurRadius: 6,
+                                                    offset: const Offset(0, 1),
+                                                  ),
+                                                ],
+                                              ),
+                                              child: ClipOval(
+                                                child: _buildHeaderAvatarImage(widget.avatarUrl),
+                                              ),
                                             ),
                                           ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               );
                             },
                           ),
@@ -420,28 +452,12 @@ class _LuxuryHeaderState extends State<LuxuryHeader> with SingleTickerProviderSt
                                   ),
                                   const SizedBox(height: 10),
 
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text(
-                                        'Quick Summary',
-                                        style: AppTypography.subtitle(context, customColor: Colors.white).copyWith(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                      InkWell(
-                                        onTap: widget.onProfileTap,
-                                        child: const Text(
-                                          'View Profile ›',
-                                          style: TextStyle(
-                                            color: AppColors.accentGold,
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
+                                  Text(
+                                    'Quick Summary',
+                                    style: AppTypography.subtitle(context, customColor: Colors.white).copyWith(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
 
                                   const SizedBox(height: 10),
@@ -552,7 +568,12 @@ class _LuxuryHeaderState extends State<LuxuryHeader> with SingleTickerProviderSt
   }
 
   Widget _buildHeaderAvatarImage(String url) {
-    if (url.startsWith('http://') || url.startsWith('https://')) {
+    if (url.trim().isEmpty) {
+      return const CircleAvatar(
+        backgroundColor: Colors.white24,
+        child: Icon(Icons.person_outline, color: Colors.white, size: 18),
+      );
+    } else if (url.startsWith('http://') || url.startsWith('https://')) {
       return Image.network(
         url,
         fit: BoxFit.cover,
@@ -635,4 +656,83 @@ class GoldLineArtPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _HeaderActionButton extends StatelessWidget {
+  final double size;
+  final String tooltip;
+  final VoidCallback? onTap;
+  final Widget child;
+
+  const _HeaderActionButton({
+    required this.size,
+    required this.tooltip,
+    required this.onTap,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.transparent,
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: SizedBox(
+            width: size,
+            height: size,
+            child: Center(child: child),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HeaderBottomGoldBorderPainter extends CustomPainter {
+  final Color color;
+  final double radius;
+
+  const _HeaderBottomGoldBorderPainter({
+    required this.color,
+    required this.radius,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final inset = 0.6;
+    final left = inset;
+    final right = size.width - inset;
+    final bottom = size.height - inset;
+    final r = radius.clamp(0.0, size.height / 2);
+
+    final path = Path()
+      ..moveTo(left, bottom - r)
+      ..arcToPoint(
+        Offset(left + r, bottom),
+        radius: Radius.circular(r),
+        clockwise: false,
+      )
+      ..lineTo(right - r, bottom)
+      ..arcToPoint(
+        Offset(right, bottom - r),
+        radius: Radius.circular(r),
+        clockwise: false,
+      );
+
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _HeaderBottomGoldBorderPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.radius != radius;
 }

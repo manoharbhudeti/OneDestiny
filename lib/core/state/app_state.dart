@@ -29,7 +29,7 @@ class AppState extends ChangeNotifier {
       name: '',
       mobile: '',
       email: '',
-      avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
+      avatarUrl: '',
       notificationsEnabled: true,
     );
     _bookings = [];
@@ -55,7 +55,7 @@ class AppState extends ChangeNotifier {
     name: '',
     mobile: '',
     email: '',
-    avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
+    avatarUrl: '',
     notificationsEnabled: true,
   );
   List<BookingModel> _bookings = [];
@@ -82,7 +82,10 @@ class AppState extends ChangeNotifier {
   String _exploreSearchQuery = '';
   String _chatSearchQuery = '';
   bool _locationSelected = false;
+  bool _pendingFirstLoginLocationPrompt = false;
   String _activeLocation = 'Select location';
+  double? _activeLatitude;
+  double? _activeLongitude;
 
   // Home Filter Parameters
   double _homeMinPrice = 0.0;
@@ -105,6 +108,12 @@ class AppState extends ChangeNotifier {
   List<BookingModel> get bookings => List.unmodifiable(_bookings);
   UserProfileModel get profile => _profile;
   String get activeLocation => _activeLocation;
+  double? get activeLatitude => _activeLatitude;
+  double? get activeLongitude => _activeLongitude;
+  bool get hasSelectedLocation =>
+      _locationSelected ||
+      (_profile.location.trim().isNotEmpty &&
+          _profile.location.trim().toLowerCase() != 'select location');
   int get conversationCount => _conversations.length;
   bool get isLoadingInitial => _isLoadingInitial;
   bool get isLoadingVendors => _isLoadingVendors;
@@ -154,9 +163,9 @@ class AppState extends ChangeNotifier {
 
   String get greeting {
     if (_profile.name.isNotEmpty && _profile.name != 'User') {
-      return 'Hello, ${_profile.name} 👋';
+      return 'Hello, ${_profile.name}';
     }
-    return 'Welcome to OneDestiny 👋';
+    return 'OneDestiny';
   }
   String get homeSearchQuery => _homeSearchQuery;
   String get exploreSearchQuery => _exploreSearchQuery;
@@ -341,10 +350,12 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> refreshAfterAuth() async {
+    _notifications = _repository.getNotifications();
     await Future.wait([
       refreshProfile(),
       refreshBookings(),
       refreshHome(),
+      refreshConversations(silent: true),
     ]);
   }
 
@@ -591,20 +602,39 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void requestFirstLoginLocationPrompt() {
+    if (!hasSelectedLocation) {
+      _pendingFirstLoginLocationPrompt = true;
+    }
+  }
+
+  bool consumeFirstLoginLocationPrompt() {
+    if (!_pendingFirstLoginLocationPrompt || hasSelectedLocation) {
+      _pendingFirstLoginLocationPrompt = false;
+      return false;
+    }
+    _pendingFirstLoginLocationPrompt = false;
+    return true;
+  }
+
   void resetAuth() {
     _locationSelected = false;
+    _pendingFirstLoginLocationPrompt = false;
     _activeLocation = 'Select location';
+    _activeLatitude = null;
+    _activeLongitude = null;
     _trendingVendors = [];
     _nearbyVendors = [];
     _profile = const UserProfileModel(
       name: '',
       mobile: '',
       email: '',
-      avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
+      avatarUrl: '',
       notificationsEnabled: true,
     );
     _bookings = [];
     _conversations = [];
+    _notifications = _repository.getNotifications();
     _messagesByConversation.clear();
     notifyListeners();
   }
@@ -612,6 +642,8 @@ class AppState extends ChangeNotifier {
   Future<void> updateLocation(LocationResult result) async {
     _locationSelected = true;
     _activeLocation = result.formattedAddress;
+    _activeLatitude = result.latitude;
+    _activeLongitude = result.longitude;
     notifyListeners();
   }
 

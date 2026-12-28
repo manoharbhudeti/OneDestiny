@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../core/models/vendor_model.dart';
 import '../../../core/state/app_state_scope.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/services/vendor_whatsapp.dart';
 
@@ -191,14 +192,18 @@ class VendorDetailScreen extends StatelessWidget {
           ),
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
-          decoration: BoxDecoration(
-            color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
-            border: Border(top: BorderSide(color: borderColor)),
-          ),
-          child: Row(
+      bottomNavigationBar: Container(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          10,
+          20,
+          AppTheme.compactFooterBottomInset(context, minGap: 8.0),
+        ),
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+          border: Border(top: BorderSide(color: borderColor)),
+        ),
+        child: Row(
             children: [
               Expanded(
                 child: OutlinedButton.icon(
@@ -285,7 +290,6 @@ class VendorDetailScreen extends StatelessWidget {
               }),
             ],
           ),
-        ),
       ),
     );
   }

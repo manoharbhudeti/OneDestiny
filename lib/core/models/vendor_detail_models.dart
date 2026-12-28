@@ -297,9 +297,7 @@ class VendorFullProfile {
       description: json['description']?.toString() ?? '',
       startingPrice: (json['startingPrice'] as num?)?.toDouble() ?? 0.0,
       baseLocation: json['baseLocation']?.toString() ?? '',
-      imageUrl: coverImg.isNotEmpty
-          ? coverImg
-          : 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80',
+      imageUrl: coverImg,
       isVerified: json['isVerified'] as bool? ?? false,
       businessPhone: json['businessPhone']?.toString(),
       businessEmail: json['businessEmail']?.toString(),

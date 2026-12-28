@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import '../../../core/state/app_state_scope.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../../core/widgets/add_cards_carousel.dart';
 import '../../../core/widgets/booking_request_dialog.dart';
 import '../../../core/widgets/custom_search_bar.dart';
 import '../../../core/widgets/luxury_header.dart';
@@ -38,7 +37,6 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final primaryColor = Theme.of(context).colorScheme.primary;
     final displayVendors = appState.filteredTrendingVendors;
-    final flashCards = appState.flashCards;
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
@@ -91,27 +89,6 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
                   onFilterTap: () => _openFilterSheet(context, appState),
                 ),
               ),
-
-              if (flashCards.isNotEmpty) ...[
-                const SizedBox(height: 14),
-                AddCardsCarousel(
-                  cards: flashCards,
-                  autoScrollInterval: const Duration(milliseconds: 1800),
-                  onCardTap: (card) {
-                    if (card.targetCategoryId != null) {
-                      appState.selectHomeCategory(card.targetCategoryId!);
-                    }
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Selected Offer: ${card.title}', style: AppTypography.description(context)),
-                        duration: const Duration(seconds: 1),
-                        behavior: SnackBarBehavior.floating,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                    );
-                  },
-                ),
-              ],
 
               if (appState.categories.isNotEmpty) ...[
                 const SizedBox(height: 18),

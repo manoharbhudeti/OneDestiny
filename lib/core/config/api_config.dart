@@ -1,7 +1,19 @@
+import 'package:flutter/foundation.dart';
+
 class ApiConfig {
   ApiConfig._();
 
-  static const String defaultBaseUrl = 'https://api.onedestiny.org';
+  static const String _configuredBaseUrl =
+      String.fromEnvironment('API_BASE_URL');
+
+  static String get defaultBaseUrl {
+    if (_configuredBaseUrl.isNotEmpty) return _configuredBaseUrl;
+    if (kIsWeb &&
+        (Uri.base.host == 'localhost' || Uri.base.host == '127.0.0.1')) {
+      return Uri.base.origin;
+    }
+    return 'https://api.onedestiny.org';
+  }
 
   static String _baseUrl = defaultBaseUrl;
   static String get baseUrl => _baseUrl;

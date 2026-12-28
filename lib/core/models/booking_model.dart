@@ -63,9 +63,7 @@ class BookingModel {
       location: _bookingPlace(json),
       amount: formattedAmount,
       status: statusStr.toUpperCase(),
-      imageUrl: coverImg.isNotEmpty
-          ? coverImg
-          : 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=400&q=80',
+      imageUrl: coverImg,
     );
   }
 

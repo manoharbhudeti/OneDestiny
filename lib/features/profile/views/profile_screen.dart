@@ -3,9 +3,9 @@ import 'dart:io' as io;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../../core/widgets/tile_surface.dart';
 import '../../../core/models/booking_model.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/state/app_state_scope.dart';
@@ -41,410 +41,444 @@ class _ProfileScreenState extends State<ProfileScreen> with AutomaticKeepAliveCl
     final appState = AppStateScope.of(context);
     final profile = appState.profile;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryColor = Theme.of(context).colorScheme.primary;
-    final cardBg = isDark ? AppColors.darkCardBg : AppColors.warmIvory;
-    final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+    final palette = _SettingsPalette.of(isDark);
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
-      appBar: AppBar(
-        title: Text('Profile & Settings', style: AppTypography.heading(context)),
-        centerTitle: false,
-        backgroundColor: Colors.transparent,
-      ),
+      backgroundColor: palette.surface,
       body: SafeArea(
         child: ListView(
           physics: const BouncingScrollPhysics(),
           padding: const EdgeInsets.all(20),
           children: [
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: _sectionDecoration(cardBg, borderColor, isDark),
-              child: Column(
-                children: [
-                  Row(
+                // Profile Identity & Contact Card
+                _SettingsCard(
+                  palette: palette,
+                  child: Column(
                     children: [
-                      // Avatar with Edit Image Camera Badge
-                      Stack(
-                        children: [
-                          Container(
-                            width: 68,
-                            height: 68,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(color: AppColors.accentGold, width: 2),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.15),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 3),
-                                ),
-                              ],
-                            ),
-                            child: ClipOval(
-                              child: GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: () => _openImageEditor(context, profile.avatarUrl),
-                                child: _buildProfileAvatarImage(profile.avatarUrl),
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            right: 0,
-                            bottom: 0,
-                            child: GestureDetector(
-                              onTap: () => _openImageEditor(context, profile.avatarUrl),
-                              child: Container(
-                                padding: const EdgeInsets.all(5),
-                                decoration: BoxDecoration(
-                                  color: AppColors.primaryBurgundy,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(color: AppColors.accentGold, width: 1.5),
-                                  boxShadow: const [
-                                    BoxShadow(color: Colors.black38, blurRadius: 4),
-                                  ],
-                                ),
-                                child: const Icon(
-                                  Icons.camera_alt_rounded,
-                                  size: 13,
-                                  color: AppColors.accentGoldLight,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(width: 16),
-
-                      // Profile Info: Name, User ID, Mobile, Email
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              profile.name,
-                              style: AppTypography.subtitle(context).copyWith(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            if (profile.userId.isNotEmpty) ...[
-                              const SizedBox(height: 3),
-                              InkWell(
-                                onTap: () {
-                                  Clipboard.setData(ClipboardData(text: profile.userId));
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      backgroundColor: AppColors.darkPrimaryBurgundy,
-                                      behavior: SnackBarBehavior.floating,
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                      duration: const Duration(seconds: 2),
-                                      content: Text('User ID "${profile.userId}" copied to clipboard!'),
+                      // Top Centered Identity Block
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Center(
+                          child: Column(
+                            children: [
+                              const SizedBox(height: 4),
+                              // Avatar with Camera Badge
+                              Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: () => _openImageEditor(context),
+                                    child: Container(
+                                      width: 80,
+                                      height: 80,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: palette.surfaceContainer,
+                                        border: Border.all(color: palette.secondary, width: 2),
+                                      ),
+                                      child: ClipOval(
+                                        child: _buildProfileAvatarImage(
+                                          profile.avatarUrl,
+                                          palette: palette,
+                                        ),
+                                      ),
                                     ),
-                                  );
-                                },
-                                borderRadius: BorderRadius.circular(6),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.accentGold.withValues(alpha: 0.15),
-                                    borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(color: AppColors.accentGold.withValues(alpha: 0.5), width: 0.8),
                                   ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(Icons.tag_rounded, size: 12, color: AppColors.accentGold),
-                                      const SizedBox(width: 3),
-                                      Text(
-                                        'User ID: ${profile.userId}',
-                                        style: const TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.bold,
-                                          letterSpacing: 0.5,
+                                  Positioned(
+                                    right: -2,
+                                    bottom: -2,
+                                    child: Material(
+                                      color: palette.primaryContainer,
+                                      shape: CircleBorder(
+                                        side: BorderSide(
+                                          color: isDark
+                                              ? AppColors.accentGold
+                                              : palette.surfaceContainerLowest,
+                                          width: isDark ? 1.5 : 2,
+                                        ),
+                                      ),
+                                      child: InkWell(
+                                        onTap: () => _openImageEditor(context),
+                                        customBorder: const CircleBorder(),
+                                        child: SizedBox(
+                                          width: 28,
+                                          height: 28,
+                                          child: Icon(
+                                            Icons.photo_camera_outlined,
+                                            size: 14,
+                                            color: isDark
+                                                ? AppColors.accentGoldLight
+                                                : palette.onPrimary,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                profile.name.trim().isNotEmpty ? profile.name : 'OneDestiny Member',
+                                textAlign: TextAlign.center,
+                                style: GoogleFonts.instrumentSans(
+                                  fontSize: 16,
+                                  height: 22 / 16,
+                                  fontWeight: FontWeight.w600,
+                                  color: palette.onSurface,
+                                ),
+                              ),
+                              if (profile.userId.isNotEmpty) ...[
+                                const SizedBox(height: 6),
+                                Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    onTap: () {
+                                      Clipboard.setData(ClipboardData(text: profile.userId));
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                          backgroundColor: AppColors.darkPrimaryBurgundy,
+                                          behavior: SnackBarBehavior.floating,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(12),
+                                          ),
+                                          duration: const Duration(seconds: 2),
+                                          content: Text('User ID "${profile.userId}" copied to clipboard!'),
+                                        ),
+                                      );
+                                    },
+                                    borderRadius: BorderRadius.circular(9999),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.accentGold.withValues(alpha: 0.15),
+                                        borderRadius: BorderRadius.circular(9999),
+                                        border: Border.all(
+                                          color: AppColors.accentGold.withValues(alpha: 0.55),
+                                          width: 1.0,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        'ID: ${profile.userId}',
+                                        style: GoogleFonts.splineSansMono(
+                                          fontSize: 12,
+                                          height: 16 / 12,
+                                          fontWeight: FontWeight.w600,
+                                          letterSpacing: 0.4,
                                           color: AppColors.accentGold,
                                         ),
                                       ),
-                                      const SizedBox(width: 4),
-                                      const Icon(Icons.copy_rounded, size: 10, color: AppColors.accentGold),
-                                    ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+
+                      Divider(height: 1, thickness: 1, color: palette.outlineVariant),
+
+                      // Grouped Phone & Email Rows
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        child: Column(
+                          children: [
+                            _ContactInfoRow(
+                              palette: palette,
+                              icon: Icons.call_outlined,
+                              text: profile.mobile.trim().isNotEmpty ? profile.mobile : 'Not provided',
+                              isMuted: profile.mobile.trim().isEmpty,
+                            ),
+                            const SizedBox(height: 8),
+                            _ContactInfoRow(
+                              palette: palette,
+                              icon: Icons.mail_outline_rounded,
+                              text: profile.email.trim().isNotEmpty ? profile.email : 'Not provided',
+                              isMuted: profile.email.trim().isEmpty,
+                              trailing: Material(
+                                color: palette.secondaryContainer,
+                                borderRadius: BorderRadius.circular(9999),
+                                child: InkWell(
+                                  onTap: () => _showEditProfileModal(context),
+                                  borderRadius: BorderRadius.circular(9999),
+                                  hoverColor: palette.surfaceContainerHigh,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.edit_outlined,
+                                          size: 15,
+                                          color: palette.onSecondaryContainer,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          'Edit',
+                                          style: GoogleFonts.instrumentSans(
+                                            fontSize: 12,
+                                            height: 16 / 12,
+                                            letterSpacing: 0.25,
+                                            fontWeight: FontWeight.w600,
+                                            color: palette.onSecondaryContainer,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
-                            ],
-                            const SizedBox(height: 3),
-                            Row(
-                              children: [
-                                const Icon(Icons.phone_outlined, size: 13, color: AppColors.accentGold),
-                                const SizedBox(width: 4),
-                                Text(
-                                  profile.mobile,
-                                  style: AppTypography.description(context, isSecondary: true).copyWith(fontSize: 12),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 3),
-                            Row(
-                              children: [
-                                const Icon(Icons.email_outlined, size: 13, color: AppColors.accentGold),
-                                const SizedBox(width: 4),
-                                Expanded(
-                                  child: Text(
-                                    profile.email,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: AppTypography.description(context, isSecondary: true).copyWith(fontSize: 12),
-                                  ),
-                                ),
-                              ],
                             ),
                           ],
                         ),
                       ),
 
-                      // Edit Profile Details Button
-                      OutlinedButton(
-                        onPressed: () => _showEditProfileModal(context),
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: AppColors.accentGold),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        ),
-                        child: const Text('Edit', style: TextStyle(fontSize: 12, color: AppColors.accentGold)),
-                      ),
-                    ],
-                  ),
+                      Divider(height: 1, thickness: 1, color: palette.outlineVariant),
 
-                  const SizedBox(height: 14),
-                  Divider(color: borderColor, height: 1),
-                  const SizedBox(height: 12),
-
-                  // Location Field & Edit Location Action
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
+                      // Location Row
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                         child: Row(
                           children: [
                             Container(
-                              padding: const EdgeInsets.all(6),
+                              width: 32,
+                              height: 32,
                               decoration: BoxDecoration(
-                                color: AppColors.accentGold.withValues(alpha: 0.15),
-                                shape: BoxShape.circle,
+                                color: palette.secondaryContainer,
+                                borderRadius: BorderRadius.circular(10),
                               ),
-                              child: const Icon(
+                              alignment: Alignment.center,
+                              child: Icon(
                                 Icons.location_on_rounded,
-                                size: 16,
-                                color: AppColors.accentGold,
+                                size: 18,
+                                color: palette.onSecondaryContainer,
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 12),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
                                     'Location',
-                                    style: AppTypography.description(context, isSecondary: true).copyWith(
-                                      fontSize: 11,
+                                    style: GoogleFonts.instrumentSans(
+                                      fontSize: 12,
+                                      height: 14 / 12,
+                                      letterSpacing: 0.3,
                                       fontWeight: FontWeight.w500,
+                                      color: palette.onSurfaceVariant,
                                     ),
                                   ),
-                                  const SizedBox(height: 1),
+                                  const SizedBox(height: 2),
                                   Text(
                                     appState.activeLocation,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: AppTypography.subtitle(context).copyWith(
-                                      fontSize: 13,
+                                    style: GoogleFonts.instrumentSans(
+                                      fontSize: 14,
+                                      height: 20 / 14,
+                                      letterSpacing: 0.1,
                                       fontWeight: FontWeight.w600,
+                                      color: palette.onSurface,
                                     ),
                                   ),
                                 ],
                               ),
                             ),
+                            const SizedBox(width: 8),
+                            Material(
+                              color: Colors.transparent,
+                              borderRadius: BorderRadius.circular(9999),
+                              child: InkWell(
+                                onTap: () => _openLocationPicker(context, appState.activeLocation),
+                                borderRadius: BorderRadius.circular(9999),
+                                hoverColor: palette.secondaryContainer,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.edit_location_alt_outlined,
+                                        size: 16,
+                                        color: palette.secondary,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        'Edit Location',
+                                        style: GoogleFonts.instrumentSans(
+                                          fontSize: 12,
+                                          height: 16 / 12,
+                                          letterSpacing: 0.25,
+                                          fontWeight: FontWeight.w600,
+                                          color: palette.secondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
                           ],
-                        ),
-                      ),
-                      TextButton.icon(
-                        onPressed: () => _openLocationPicker(context, appState.activeLocation),
-                        icon: const Icon(Icons.edit_location_alt_rounded, size: 14, color: AppColors.accentGold),
-                        label: const Text(
-                          'Edit Location',
-                          style: TextStyle(fontSize: 12, color: AppColors.accentGold, fontWeight: FontWeight.w600),
-                        ),
-                        style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
                       ),
                     ],
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-            Text('My Account', style: AppTypography.subtitle(context).copyWith(fontSize: 16)),
-            const SizedBox(height: 12),
-            TileSurface(
-              decoration: _sectionDecoration(cardBg, borderColor, isDark),
-              child: Column(
-                children: [
-                  ListTile(
-                    leading: const Icon(Icons.receipt_long_rounded, color: AppColors.accentGold),
-                    title: Text('Booking & Order History', style: AppTypography.subtitle(context).copyWith(fontSize: 14)),
-                    subtitle: Text('View past and upcoming reservations', style: AppTypography.description(context, isSecondary: true)),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => _showBookingHistoryModal(context),
+                ),
+
+                const SizedBox(height: 24),
+
+                // My Account Section
+                _SectionLabel(title: 'My Account', palette: palette),
+                const SizedBox(height: 8),
+                _SettingsCard(
+                  palette: palette,
+                  child: Column(
+                    children: [
+                      _SettingsActionRow(
+                        palette: palette,
+                        icon: Icons.receipt_long_outlined,
+                        iconBackground: palette.secondaryContainer,
+                        iconColor: palette.onSecondaryContainer,
+                        title: 'Booking & Order History',
+                        subtitle: 'View past and upcoming reservations',
+                        onTap: () => _showBookingHistoryModal(context),
+                      ),
+                      Divider(height: 1, thickness: 1, color: palette.outlineVariant),
+                      _SettingsToggleRow(
+                        palette: palette,
+                        icon: Icons.notifications_outlined,
+                        iconBackground: palette.surfaceContainerLow,
+                        iconColor: isDark ? palette.primary : palette.primaryContainer,
+                        title: 'Push Notifications',
+                        subtitle: 'Event reminders & booking alerts',
+                        value: profile.notificationsEnabled,
+                        onChanged: AppStateScope.read(context).setNotificationsEnabled,
+                      ),
+                    ],
                   ),
-                  Divider(height: 1, color: borderColor),
-                  SwitchListTile(
-                    secondary: Icon(
-                      Icons.notifications_outlined,
-                      color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
-                    ),
-                    title: Text('Push Notifications', style: AppTypography.subtitle(context).copyWith(fontSize: 14)),
-                    subtitle: Text('Event reminders & booking alerts', style: AppTypography.description(context, isSecondary: true)),
-                    value: profile.notificationsEnabled,
-                    activeTrackColor: primaryColor,
-                    onChanged: AppStateScope.read(context).setNotificationsEnabled,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text('Preferences & Settings', style: AppTypography.subtitle(context).copyWith(fontSize: 16)),
-            const SizedBox(height: 12),
-            TileSurface(
-              decoration: _sectionDecoration(cardBg, borderColor, isDark),
-              child: Column(
-                children: [
-                  ValueListenableBuilder<ThemeMode>(
-                    valueListenable: widget.themeModeNotifier,
-                    builder: (context, currentMode, _) {
-                      return SwitchListTile(
-                        secondary: Icon(
-                          isDark ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
-                          color: primaryColor,
-                        ),
-                        title: Text('Dark Theme', style: AppTypography.subtitle(context).copyWith(fontSize: 14)),
-                        subtitle: Text(
-                          isDark ? 'Dark mode enabled' : 'Light mode enabled',
-                          style: AppTypography.description(context, isSecondary: true),
-                        ),
-                        value: isDark,
-                        activeTrackColor: primaryColor,
-                        onChanged: (value) {
-                          widget.themeModeNotifier.value = value ? ThemeMode.dark : ThemeMode.light;
+                ),
+
+                const SizedBox(height: 24),
+
+                // Preferences & Settings Section
+                _SectionLabel(title: 'Preferences & Settings', palette: palette),
+                const SizedBox(height: 8),
+                _SettingsCard(
+                  palette: palette,
+                  child: Column(
+                    children: [
+                      ValueListenableBuilder<ThemeMode>(
+                        valueListenable: widget.themeModeNotifier,
+                        builder: (context, currentMode, _) {
+                          return _SettingsToggleRow(
+                            palette: palette,
+                            icon: isDark ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
+                            iconBackground: palette.surfaceContainerLow,
+                            iconColor: isDark ? palette.primary : palette.primaryContainer,
+                            title: 'Dark Theme',
+                            subtitle: isDark ? 'Dark mode enabled' : 'Light mode enabled',
+                            value: isDark,
+                            onChanged: (value) {
+                              widget.themeModeNotifier.value = value ? ThemeMode.dark : ThemeMode.light;
+                            },
+                          );
                         },
-                      );
-                    },
+                      ),
+                      Divider(height: 1, thickness: 1, color: palette.outlineVariant),
+                      _SettingsActionRow(
+                        palette: palette,
+                        icon: Icons.devices_outlined,
+                        iconBackground: palette.surfaceContainerLow,
+                        iconColor: palette.onSurfaceVariant,
+                        title: 'Active Sessions & Devices',
+                        subtitle: 'Manage signed-in devices & IPs',
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const SessionsScreen(),
+                            ),
+                          );
+                        },
+                      ),
+                      Divider(height: 1, thickness: 1, color: palette.outlineVariant),
+                      _SettingsActionRow(
+                        palette: palette,
+                        icon: Icons.support_agent_rounded,
+                        iconBackground: palette.surfaceContainerLow,
+                        iconColor: palette.onSurfaceVariant,
+                        title: 'Help & Policies',
+                        subtitle: 'Support & Terms',
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const HelpPoliciesScreen(),
+                            ),
+                          );
+                        },
+                      ),
+                      Divider(height: 1, thickness: 1, color: palette.outlineVariant),
+                      _SettingsActionRow(
+                        palette: palette,
+                        icon: Icons.info_outline_rounded,
+                        iconBackground: palette.surfaceContainerLow,
+                        iconColor: palette.onSurfaceVariant,
+                        title: 'About OneDestiny',
+                        subtitle: 'App version & release notes',
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const AboutOneDestinyScreen(),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
                   ),
-                  Divider(height: 1, color: borderColor),
-                  ListTile(
-                    leading: Icon(Icons.devices_rounded, color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary),
-                    title: Text('Active Sessions & Devices', style: AppTypography.subtitle(context).copyWith(fontSize: 14)),
-                    subtitle: Text('Device OS, model & IP address management', style: AppTypography.description(context, isSecondary: true)),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const SessionsScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                  Divider(height: 1, color: borderColor),
-                  ListTile(
-                    leading: Icon(Icons.help_outline_rounded, color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary),
-                    title: Text('Help & Policies', style: AppTypography.subtitle(context).copyWith(fontSize: 14)),
-                    subtitle: Text('24/7 Concierge, FAQs, Refunds & Terms', style: AppTypography.description(context, isSecondary: true)),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const HelpPoliciesScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                  Divider(height: 1, color: borderColor),
-                  ListTile(
-                    leading: Icon(Icons.info_outline_rounded, color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary),
-                    title: Text('About OneDestiny', style: AppTypography.subtitle(context).copyWith(fontSize: 14)),
-                    subtitle: Text('App version, build info & release notes', style: AppTypography.description(context, isSecondary: true)),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const AboutOneDestinyScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-            TileSurface(
-              decoration: BoxDecoration(
-                color: AppColors.error.withValues(alpha: isDark ? 0.15 : 0.06),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
-              ),
-              child: ListTile(
-                leading: const Icon(Icons.logout_rounded, color: AppColors.error),
-                title: const Text(
-                  'Log Out',
-                  style: TextStyle(color: AppColors.error, fontWeight: FontWeight.bold, fontSize: 15),
                 ),
-                subtitle: const Text('Sign out of your OneDestiny account', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.error),
-                onTap: () => _showLogoutDialog(context),
-              ),
-            ),
-            const SizedBox(height: 14),
-            TileSurface(
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF261014) : const Color(0xFFFFF0F2),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppColors.error.withValues(alpha: 0.25)),
-              ),
-              child: ListTile(
-                leading: const Icon(Icons.delete_forever_rounded, color: AppColors.error),
-                title: const Text(
-                  'Delete Account',
-                  style: TextStyle(color: AppColors.error, fontWeight: FontWeight.bold, fontSize: 15),
+
+                const SizedBox(height: 24),
+
+                // Log Out Action
+                _SettingsCard(
+                  palette: palette,
+                  child: _SettingsActionRow(
+                    palette: palette,
+                    icon: Icons.logout_rounded,
+                    iconBackground: palette.errorContainer,
+                    iconColor: palette.onErrorContainer,
+                    title: 'Log Out',
+                    titleColor: palette.error,
+                    subtitle: 'Sign out of your OneDestiny account',
+                    trailingColor: palette.error,
+                    hoverColor: palette.errorContainer.withValues(alpha: 0.45),
+                    onTap: () => _showLogoutDialog(context),
+                  ),
                 ),
-                subtitle: const Text(
-                  'Permanently remove account and all personal data',
-                  style: TextStyle(fontSize: 12, color: Colors.grey),
+
+                const SizedBox(height: 12),
+
+                // Delete Account Action (Preserved)
+                _SettingsCard(
+                  palette: palette,
+                  child: _SettingsActionRow(
+                    palette: palette,
+                    icon: Icons.delete_forever_outlined,
+                    iconBackground: palette.errorContainer,
+                    iconColor: palette.onErrorContainer,
+                    title: 'Delete Account',
+                    titleColor: palette.error,
+                    subtitle: 'Permanently remove account and all personal data',
+                    trailingColor: palette.error,
+                    hoverColor: palette.errorContainer.withValues(alpha: 0.45),
+                    onTap: () => _showDeleteAccountDialog(context),
+                  ),
                 ),
-                trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.error),
-                onTap: () => _showDeleteAccountDialog(context),
-              ),
-            ),
-            const SizedBox(height: 24),
-          ],
+                const SizedBox(height: 24),
+              ],
         ),
       ),
-    );
-  }
-
-  BoxDecoration _sectionDecoration(Color cardBg, Color borderColor, bool isDark) {
-    return BoxDecoration(
-      color: cardBg,
-      borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: borderColor),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
-          blurRadius: 6,
-          offset: const Offset(0, 3),
-        ),
-      ],
     );
   }
   Future<String?> _pickImageFromSource(ImageSource source) async {
@@ -475,15 +509,24 @@ class _ProfileScreenState extends State<ProfileScreen> with AutomaticKeepAliveCl
     return null;
   }
 
-  Widget _buildProfileAvatarImage(String url) {
-    if (url.startsWith('http://') || url.startsWith('https://')) {
+  Widget _buildProfileAvatarImage(String url, {required _SettingsPalette palette}) {
+    Widget fallback() => Container(
+          color: palette.surfaceContainer,
+          alignment: Alignment.center,
+          child: Icon(
+            Icons.person_rounded,
+            size: 40,
+            color: palette.onSurfaceVariant,
+          ),
+        );
+
+    if (url.trim().isEmpty) {
+      return fallback();
+    } else if (url.startsWith('http://') || url.startsWith('https://')) {
       return Image.network(
         url,
         fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => const CircleAvatar(
-          backgroundColor: Colors.white24,
-          child: Icon(Icons.person, color: Colors.white),
-        ),
+        errorBuilder: (context, error, stackTrace) => fallback(),
       );
     } else if (url.startsWith('data:image/')) {
       try {
@@ -492,157 +535,121 @@ class _ProfileScreenState extends State<ProfileScreen> with AutomaticKeepAliveCl
         return Image.memory(
           bytes,
           fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) => const CircleAvatar(
-            backgroundColor: Colors.white24,
-            child: Icon(Icons.person, color: Colors.white),
-          ),
+          errorBuilder: (context, error, stackTrace) => fallback(),
         );
       } catch (_) {
-        return const CircleAvatar(
-          backgroundColor: Colors.white24,
-          child: Icon(Icons.person, color: Colors.white),
-        );
+        return fallback();
       }
     } else if (kIsWeb) {
       return Image.network(
         url,
         fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => const CircleAvatar(
-          backgroundColor: Colors.white24,
-          child: Icon(Icons.person, color: Colors.white),
-        ),
+        errorBuilder: (context, error, stackTrace) => fallback(),
       );
     } else {
       return Image.file(
         io.File(url),
         fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => const CircleAvatar(
-          backgroundColor: Colors.white24,
-          child: Icon(Icons.person, color: Colors.white),
-        ),
+        errorBuilder: (context, error, stackTrace) => fallback(),
       );
     }
   }
 
-  Future<void> _openImageEditor(BuildContext context, String currentAvatarUrl) async {
+  Future<void> _openImageEditor(BuildContext context) async {
     final appState = AppStateScope.read(context);
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
 
-    // Show Gallery / Camera / URL Selection Sheet
     final selectedSourceUrl = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (context) {
         final isDark = Theme.of(context).brightness == Brightness.dark;
-        final bgSurface = isDark ? AppColors.darkSurface : AppColors.lightSurface;
-        final urlController = TextEditingController(text: currentAvatarUrl);
+        final palette = _SettingsPalette.of(isDark);
 
-        return TileSurface(
-          padding: const EdgeInsets.all(24),
+        return Container(
           decoration: BoxDecoration(
-            color: bgSurface,
+            color: palette.surfaceContainerLowest,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _SheetHandle(),
-              const SizedBox(height: 18),
-              Text(
-                'Choose Profile Photo Source',
-                style: AppTypography.heading(context).copyWith(fontSize: 19),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Select a photo from Gallery, Camera, or Image Link',
-                style: AppTypography.description(context, isSecondary: true),
-              ),
-              const SizedBox(height: 20),
-
-              // Gallery Option
-              ListTile(
-                leading: Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: AppColors.accentGold.withValues(alpha: 0.15),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Icons.photo_library_rounded, color: AppColors.accentGold),
-                ),
-                title: const Text('Choose from Device Gallery', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                subtitle: const Text('Select existing photo from phone gallery'),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () async {
-                  final path = await _pickImageFromSource(ImageSource.gallery);
-                  if (path != null && context.mounted) {
-                    Navigator.pop(context, path);
-                  }
-                },
-              ),
-
-              const Divider(height: 1),
-
-              // Camera Option
-              ListTile(
-                leading: Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryBurgundy.withValues(alpha: 0.15),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Icons.camera_alt_rounded, color: AppColors.accentGold),
-                ),
-                title: const Text('Take Photo with Camera', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                subtitle: const Text('Capture new photo with camera'),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () async {
-                  final path = await _pickImageFromSource(ImageSource.camera);
-                  if (path != null && context.mounted) {
-                    Navigator.pop(context, path);
-                  }
-                },
-              ),
-
-              const Divider(height: 1),
-
-              // Custom URL Input Option
-              Padding(
-                padding: const EdgeInsets.only(top: 14, bottom: 6),
-                child: Row(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _SheetHandle(),
+                const SizedBox(height: 14),
+                Row(
                   children: [
                     Expanded(
-                      child: TextField(
-                        controller: urlController,
-                        style: const TextStyle(fontSize: 12),
-                        decoration: InputDecoration(
-                          hintText: 'Or enter image URL link...',
-                          prefixIcon: const Icon(Icons.link_rounded, color: AppColors.accentGold, size: 18),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      child: Text(
+                        'Choose Photo',
+                        style: GoogleFonts.instrumentSans(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                          color: palette.onSurface,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    ElevatedButton(
-                      onPressed: () {
-                        if (urlController.text.trim().isNotEmpty) {
-                          Navigator.pop(context, urlController.text.trim());
-                        }
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryBurgundy,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    Material(
+                      color: palette.surfaceContainerLow,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        onTap: () => Navigator.pop(context),
+                        customBorder: const CircleBorder(),
+                        child: SizedBox(
+                          width: 34,
+                          height: 34,
+                          child: Icon(
+                            Icons.close_rounded,
+                            size: 18,
+                            color: palette.onSurfaceVariant,
+                          ),
+                        ),
                       ),
-                      child: const Text('Use', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                     ),
                   ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 18),
+                _SettingsCard(
+                  palette: palette,
+                  child: Column(
+                    children: [
+                      _PhotoSourceRow(
+                        palette: palette,
+                        icon: Icons.photo_library_outlined,
+                        iconBackground: palette.secondaryContainer,
+                        iconColor: palette.onSecondaryContainer,
+                        label: 'Gallery',
+                        onTap: () async {
+                          final path = await _pickImageFromSource(ImageSource.gallery);
+                          if (path != null && context.mounted) {
+                            Navigator.pop(context, path);
+                          }
+                        },
+                      ),
+                      Divider(height: 1, thickness: 1, color: palette.outlineVariant),
+                      _PhotoSourceRow(
+                        palette: palette,
+                        icon: Icons.photo_camera_outlined,
+                        iconBackground: palette.surfaceContainerLow,
+                        iconColor: isDark ? palette.primary : palette.primaryContainer,
+                        iconBorder: Border.all(color: palette.outlineVariant, width: 1),
+                        label: 'Camera',
+                        onTap: () async {
+                          final path = await _pickImageFromSource(ImageSource.camera);
+                          if (path != null && context.mounted) {
+                            Navigator.pop(context, path);
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -728,7 +735,13 @@ class _ProfileScreenState extends State<ProfileScreen> with AutomaticKeepAliveCl
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Edit Profile Details', style: AppTypography.heading(context).copyWith(fontSize: 19)),
+                      Expanded(
+                        child: Text(
+                          'Edit Profile Details',
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.heading(context).copyWith(fontSize: 19),
+                        ),
+                      ),
                       IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
                     ],
                   ),
@@ -860,7 +873,13 @@ class _ProfileScreenState extends State<ProfileScreen> with AutomaticKeepAliveCl
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Booking & Order History', style: AppTypography.heading(context).copyWith(fontSize: 19)),
+                  Expanded(
+                    child: Text(
+                      'Booking & Order History',
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.heading(context).copyWith(fontSize: 19),
+                    ),
+                  ),
                   IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
                 ],
               ),
@@ -1133,6 +1152,490 @@ class _SheetHandle extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.grey.withValues(alpha: 0.4),
           borderRadius: BorderRadius.circular(2),
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsPalette {
+  final bool isDark;
+  final Color primary;
+  final Color onPrimary;
+  final Color primaryContainer;
+  final Color secondary;
+  final Color secondaryContainer;
+  final Color onSecondaryContainer;
+  final Color error;
+  final Color errorContainer;
+  final Color onErrorContainer;
+  final Color surface;
+  final Color surfaceContainerLowest;
+  final Color surfaceContainerLow;
+  final Color surfaceContainer;
+  final Color surfaceContainerHigh;
+  final Color surfaceContainerHighest;
+  final Color onSurface;
+  final Color onSurfaceVariant;
+  final Color outlineVariant;
+  final Color switchActiveTrack;
+  final Color switchActiveThumb;
+
+  const _SettingsPalette({
+    required this.isDark,
+    required this.primary,
+    required this.onPrimary,
+    required this.primaryContainer,
+    required this.secondary,
+    required this.secondaryContainer,
+    required this.onSecondaryContainer,
+    required this.error,
+    required this.errorContainer,
+    required this.onErrorContainer,
+    required this.surface,
+    required this.surfaceContainerLowest,
+    required this.surfaceContainerLow,
+    required this.surfaceContainer,
+    required this.surfaceContainerHigh,
+    required this.surfaceContainerHighest,
+    required this.onSurface,
+    required this.onSurfaceVariant,
+    required this.outlineVariant,
+    required this.switchActiveTrack,
+    required this.switchActiveThumb,
+  });
+
+  factory _SettingsPalette.of(bool isDark) {
+    if (isDark) {
+      return _SettingsPalette(
+        isDark: true,
+        primary: AppColors.accentGold,
+        onPrimary: const Color(0xFF0A0A0A),
+        primaryContainer: AppColors.primaryBurgundy,
+        secondary: AppColors.accentGold,
+        secondaryContainer: AppColors.accentGold.withValues(alpha: 0.15),
+        onSecondaryContainer: AppColors.accentGold,
+        error: AppColors.error,
+        errorContainer: AppColors.error.withValues(alpha: 0.15),
+        onErrorContainer: AppColors.error,
+        surface: AppColors.darkBackground,
+        surfaceContainerLowest: AppColors.darkCardBg,
+        surfaceContainerLow: AppColors.darkSurface,
+        surfaceContainer: AppColors.darkSurface,
+        surfaceContainerHigh: const Color(0xFF262626),
+        surfaceContainerHighest: const Color(0xFF262626),
+        onSurface: AppColors.darkTextPrimary,
+        onSurfaceVariant: AppColors.darkTextSecondary,
+        outlineVariant: AppColors.darkBorder,
+        switchActiveTrack: AppColors.accentGold,
+        switchActiveThumb: const Color(0xFF0A0A0A),
+      );
+    }
+    return const _SettingsPalette(
+      isDark: false,
+      primary: Color(0xFF440011),
+      onPrimary: Color(0xFFFFFFFF),
+      primaryContainer: Color(0xFF631424),
+      secondary: Color(0xFF765B00),
+      secondaryContainer: Color(0xFFFFEFD0),
+      onSecondaryContainer: Color(0xFF594400),
+      error: Color(0xFFBA1A1A),
+      errorContainer: Color(0xFFFFDAD6),
+      onErrorContainer: Color(0xFF93000A),
+      surface: Color(0xFFFFF8F5),
+      surfaceContainerLowest: Color(0xFFFFFFFF),
+      surfaceContainerLow: Color(0xFFFFF1E9),
+      surfaceContainer: Color(0xFFFAEBE2),
+      surfaceContainerHigh: Color(0xFFF4E5DD),
+      surfaceContainerHighest: Color(0xFFEEE0D7),
+      onSurface: Color(0xFF211A15),
+      onSurfaceVariant: Color(0xFF554243),
+      outlineVariant: Color(0xFFDBC0C1),
+      switchActiveTrack: Color(0xFF631424),
+      switchActiveThumb: Color(0xFFFFFFFF),
+    );
+  }
+}
+
+class _SettingsCard extends StatelessWidget {
+  final _SettingsPalette palette;
+  final Widget child;
+
+  const _SettingsCard({
+    required this.palette,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: palette.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: palette.outlineVariant, width: 1),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(19),
+        child: child,
+      ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  final String title;
+  final _SettingsPalette palette;
+
+  const _SectionLabel({
+    required this.title,
+    required this.palette,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Text(
+        title,
+        style: GoogleFonts.instrumentSans(
+          fontSize: 12,
+          height: 16 / 12,
+          letterSpacing: 0.25,
+          fontWeight: FontWeight.w600,
+          color: palette.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+}
+
+class _ContactInfoRow extends StatelessWidget {
+  final _SettingsPalette palette;
+  final IconData icon;
+  final String text;
+  final bool isMuted;
+  final Widget? trailing;
+
+  const _ContactInfoRow({
+    required this.palette,
+    required this.icon,
+    required this.text,
+    this.isMuted = false,
+    this.trailing,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            color: palette.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          alignment: Alignment.center,
+          child: Icon(icon, size: 18, color: palette.secondary),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.instrumentSans(
+              fontSize: 14,
+              height: 20 / 14,
+              fontWeight: FontWeight.w400,
+              color: isMuted ? palette.onSurfaceVariant : palette.onSurface,
+            ),
+          ),
+        ),
+        if (trailing != null) ...[
+          const SizedBox(width: 8),
+          trailing!,
+        ],
+      ],
+    );
+  }
+}
+
+class _SettingsActionRow extends StatelessWidget {
+  final _SettingsPalette palette;
+  final IconData icon;
+  final Color iconBackground;
+  final Color iconColor;
+  final String title;
+  final Color? titleColor;
+  final String subtitle;
+  final Color? trailingColor;
+  final Color? hoverColor;
+  final VoidCallback onTap;
+
+  const _SettingsActionRow({
+    required this.palette,
+    required this.icon,
+    required this.iconBackground,
+    required this.iconColor,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.titleColor,
+    this.trailingColor,
+    this.hoverColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        hoverColor: hoverColor ?? palette.surfaceContainerLow,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: iconBackground,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                alignment: Alignment.center,
+                child: Icon(icon, size: 20, color: iconColor),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: GoogleFonts.instrumentSans(
+                        fontSize: 14,
+                        height: 20 / 14,
+                        letterSpacing: 0.1,
+                        fontWeight: FontWeight.w600,
+                        color: titleColor ?? palette.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      subtitle,
+                      style: GoogleFonts.instrumentSans(
+                        fontSize: 12,
+                        height: 16 / 12,
+                        letterSpacing: 0.1,
+                        fontWeight: FontWeight.w400,
+                        color: palette.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: trailingColor ?? palette.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsToggleRow extends StatelessWidget {
+  final _SettingsPalette palette;
+  final IconData icon;
+  final Color iconBackground;
+  final Color iconColor;
+  final String title;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  const _SettingsToggleRow({
+    required this.palette,
+    required this.icon,
+    required this.iconBackground,
+    required this.iconColor,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: iconBackground,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            alignment: Alignment.center,
+            child: Icon(icon, size: 20, color: iconColor),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: GoogleFonts.instrumentSans(
+                    fontSize: 14,
+                    height: 20 / 14,
+                    letterSpacing: 0.1,
+                    fontWeight: FontWeight.w600,
+                    color: palette.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 1),
+                Text(
+                  subtitle,
+                  style: GoogleFonts.instrumentSans(
+                    fontSize: 12,
+                    height: 16 / 12,
+                    letterSpacing: 0.1,
+                    fontWeight: FontWeight.w400,
+                    color: palette.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          _SettingsSwitch(
+            palette: palette,
+            value: value,
+            onChanged: onChanged,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SettingsSwitch extends StatelessWidget {
+  final _SettingsPalette palette;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  const _SettingsSwitch({
+    required this.palette,
+    required this.value,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      toggled: value,
+      child: GestureDetector(
+        onTap: () => onChanged(!value),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOut,
+          width: 48,
+          height: 28,
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(
+            color: value ? palette.switchActiveTrack : palette.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(9999),
+            border: value
+                ? null
+                : Border.all(color: palette.outlineVariant, width: 1),
+          ),
+          child: AnimatedAlign(
+            duration: const Duration(milliseconds: 120),
+            curve: Curves.easeOut,
+            alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+            child: Container(
+              width: 20,
+              height: 20,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: value ? palette.switchActiveThumb : palette.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PhotoSourceRow extends StatelessWidget {
+  final _SettingsPalette palette;
+  final IconData icon;
+  final Color iconBackground;
+  final Color iconColor;
+  final BoxBorder? iconBorder;
+  final String label;
+  final VoidCallback onTap;
+
+  const _PhotoSourceRow({
+    required this.palette,
+    required this.icon,
+    required this.iconBackground,
+    required this.iconColor,
+    required this.label,
+    required this.onTap,
+    this.iconBorder,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        hoverColor: palette.surfaceContainerLow,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: iconBackground,
+                  borderRadius: BorderRadius.circular(10),
+                  border: iconBorder,
+                ),
+                alignment: Alignment.center,
+                child: Icon(icon, size: 20, color: iconColor),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  label,
+                  style: GoogleFonts.instrumentSans(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: palette.onSurface,
+                  ),
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: palette.onSurfaceVariant,
+              ),
+            ],
+          ),
         ),
       ),
     );

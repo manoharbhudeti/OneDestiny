@@ -81,12 +81,12 @@ abstract class AppRepository {
 class ApiAppRepository implements AppRepository {
   @override
   Future<List<FlashCardModel>> getFlashCards() async {
-    return List<FlashCardModel>.of(MockData.flashCards);
+    return const [];
   }
 
   @override
   Future<List<EventModel>> getEvents() async {
-    return List<EventModel>.of(MockData.events);
+    return const [];
   }
 
   @override
@@ -317,7 +317,7 @@ class ApiAppRepository implements AppRepository {
               location: _bookingPlaceLabel(venueText, locationText),
               amount: budget != null ? '₹${budget.toInt()}' : 'Pending quote',
               status: 'PENDING',
-              imageUrl: 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=400&q=80',
+              imageUrl: '',
             );
           }
           return BookingModel.fromJson(json);
@@ -331,7 +331,7 @@ class ApiAppRepository implements AppRepository {
           location: _bookingPlaceLabel(venueText, locationText),
           amount: budget != null ? '₹${budget.toInt()}' : 'Pending quote',
           status: 'PENDING',
-          imageUrl: 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=400&q=80',
+          imageUrl: '',
         );
       },
       requiresAuth: true,
@@ -547,7 +547,7 @@ class ApiAppRepository implements AppRepository {
   }
 
   @override
-  List<NotificationModel> getNotifications() => List<NotificationModel>.of(MockData.notifications);
+  List<NotificationModel> getNotifications() => const [];
 
   @override
   List<FaqItem> getFaqs() => List<FaqItem>.of(MockData.faqs);
@@ -756,7 +756,7 @@ class MockAppRepository implements AppRepository {
   }
 
   @override
-  List<NotificationModel> getNotifications() => List<NotificationModel>.of(MockData.notifications);
+  List<NotificationModel> getNotifications() => const [];
 
   @override
   List<FaqItem> getFaqs() => List<FaqItem>.of(MockData.faqs);

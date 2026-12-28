@@ -14,7 +14,6 @@ import '../../main/views/main_navigation_screen.dart';
 import 'otp_verification_screen.dart';
 import 'signup_screen.dart';
 import 'user_onboarding_screen.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 
 class LoginScreen extends StatefulWidget {
   final ValueNotifier<ThemeMode> themeModeNotifier;
@@ -32,12 +31,9 @@ class _LoginScreenState extends State<LoginScreen> {
   final String widgetId = '36656f6b4e79333236353235'; // Your widgetId
   final String authToken = '466881TQOgsU8Xoj6a927f7aP1'; // Your authToken
 
-  String phoneNumber = '';
-
   final _phoneController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  FirebaseAuth get auth => FirebaseAuth.instance;
 
   late final TapGestureRecognizer _privacyRecognizer;
   late final TapGestureRecognizer _termsRecognizer;
@@ -110,7 +106,6 @@ class _LoginScreenState extends State<LoginScreen> {
     }
     setState(() => _phoneError = null);
 
-    phoneNumber = phone;
     setState(() => _loading = true);
 
     try {
@@ -142,45 +137,6 @@ class _LoginScreenState extends State<LoginScreen> {
       setState(() => _loading = false);
       _showSnack('An error occurred while sending OTP. Please try again.');
     }
-  }
-
-  Future<void> sendOtp(String phoneNumber, String rawPhone) async {
-    try {
-      await auth.setSettings(appVerificationDisabledForTesting: true);
-    } catch (_) {}
-
-    await auth.verifyPhoneNumber(
-      phoneNumber: phoneNumber,
-      verificationCompleted: (PhoneAuthCredential credential) async {
-        await auth.signInWithCredential(credential);
-      },
-      verificationFailed: (FirebaseAuthException e) {
-        debugPrint('OTP failed: ${e.code} - ${e.message}');
-        if (!mounted) return;
-        setState(() => _loading = false);
-        _showSnack(e.message ?? 'Phone verification failed (${e.code})');
-      },
-      codeSent: (String verificationId, int? resendToken) {
-        debugPrint('Verification ID: $verificationId');
-        if (!mounted) return;
-        setState(() => _loading = false);
-        _showSnack('OTP sent successfully!');
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => OtpVerificationScreen(
-              themeModeNotifier: widget.themeModeNotifier,
-              phone: rawPhone,
-              verificationId: verificationId,
-              isEmail: false,
-            ),
-          ),
-        );
-      },
-      codeAutoRetrievalTimeout: (String verificationId) {
-        debugPrint('OTP auto retrieval timeout: $verificationId');
-      },
-    );
   }
 
   Future<void> _loginWithPassword() async {
@@ -264,6 +220,10 @@ class _LoginScreenState extends State<LoginScreen> {
         (route) => false,
       );
     } else {
+      final appState = AppStateScope.read(context);
+      if (!appState.hasSelectedLocation) {
+        appState.requestFirstLoginLocationPrompt();
+      }
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(
@@ -304,12 +264,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
               // Brand Emblem Logo Header
               Image.asset(
-                'assets/images/one_destiny_logo_transparent.png',
+                'assets/images/onedestiny_full_logo.png',
                 width: logoWidth,
                 fit: BoxFit.contain,
                 filterQuality: FilterQuality.high,
                 errorBuilder: (context, error, stackTrace) => Image.asset(
-                  'assets/images/one_destiny_logo.png',
+                  'assets/images/one_destiny_logo_transparent.png',
                   width: logoWidth,
                   fit: BoxFit.contain,
                 ),
@@ -466,8 +426,9 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 28),
 
               // Signup Navigation Link
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
                     "Don't have an account? ",
@@ -494,30 +455,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                 ],
-              ),
-
-              const SizedBox(height: 16),
-
-              // Skip & Browse as Guest Option
-              TextButton(
-                onPressed: () {
-                  Navigator.pushAndRemoveUntil(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => MainNavigationScreen(
-                          themeModeNotifier: widget.themeModeNotifier),
-                    ),
-                    (route) => false,
-                  );
-                },
-                child: const Text(
-                  'Continue as Guest →',
-                  style: TextStyle(
-                    color: AppColors.accentGold,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
               ),
 
               const SizedBox(height: 24),

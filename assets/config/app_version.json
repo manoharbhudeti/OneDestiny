@@ -1,8 +1,8 @@
 {
-  "version": "V 1.0.16+15",
-  "build": 15,
-  "releaseDate": "26/12/2026",
-  "forceUpdate": false,
+  "version": "V 28.12.26",
+  "build": 16,
+  "releaseDate": "28/12/2026",
+  "forceUpdate": true,
   "minimumSupportedVersion": "V 1.0.16",
   "developedBy": "Ekame Technologies",
   "developers": [
@@ -18,9 +18,8 @@
     }
   ],
   "releaseNotes": [
-    "Improved Notification Center",
-    "Added Help & Policies",
-    "Improved application performance",
-    "Fixed minor bugs and UI issues"
+    "Fixed bugs",
+    "Settings panel changed",
+    "UI enhancements"
   ]
 }

@@ -65,9 +65,7 @@ class UserProfileModel {
       name: name,
       mobile: rawPhone,
       email: rawEmail,
-      avatarUrl: rawAvatar.isNotEmpty
-          ? rawAvatar
-          : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
+      avatarUrl: rawAvatar,
       location: rawLocation,
       notificationsEnabled: json['notificationsEnabled'] as bool? ??
           json['pushNotificationsEnabled'] as bool? ??

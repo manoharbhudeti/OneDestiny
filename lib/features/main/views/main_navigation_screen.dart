@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../../core/services/location_service.dart';
+import '../../../core/state/app_state_scope.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/location_picker_sheet.dart';
 import '../../bookings/views/bookings_screen.dart';
 import '../../explore/views/explore_screen.dart';
 import '../../home/views/home_screen.dart';
@@ -8,11 +12,13 @@ import '../../profile/views/profile_screen.dart';
 class MainNavigationScreen extends StatefulWidget {
   final ValueNotifier<ThemeMode> themeModeNotifier;
   final int initialIndex;
+  final Future<LocationResult?> Function()? firstLoginGpsFetcher;
 
   const MainNavigationScreen({
     super.key,
     required this.themeModeNotifier,
     this.initialIndex = 0,
+    this.firstLoginGpsFetcher,
   });
 
   @override
@@ -40,6 +46,28 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       BookingsScreen(onNavigateToTab: _onTabTapped),
       ProfileScreen(themeModeNotifier: widget.themeModeNotifier),
     ];
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _maybeShowFirstLoginLocationPicker();
+    });
+  }
+
+  void _maybeShowFirstLoginLocationPicker() {
+    if (!mounted) return;
+    final appState = AppStateScope.read(context);
+    if (!appState.consumeFirstLoginLocationPrompt()) return;
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => LocationPickerBottomSheet(
+        currentSelection: appState.activeLocation,
+        autoDetectCurrentLocation: true,
+        gpsFetcher: widget.firstLoginGpsFetcher,
+        onLocationSelected: appState.updateLocation,
+      ),
+    );
   }
 
   @override
@@ -89,73 +117,77 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       ),
 
       // Floating Premium Bottom Navigation Bar with Continuous Sliding Solid Burgundy Pill Indicator
-      bottomNavigationBar: SafeArea(
-        child: Container(
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          height: 66,
-          decoration: BoxDecoration(
-            color: navBgColor,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: borderColor, width: 1.2),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.5 : 0.25),
-                blurRadius: 16,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final itemWidth = constraints.maxWidth / _screens.length;
-                final pillWidth = itemWidth - 6;
+      bottomNavigationBar: Builder(
+        builder: (context) {
+          final footerBottomGap = AppTheme.compactFooterBottomInset(context);
 
-                return Stack(
-                  children: [
-                    // Smooth Animated Sliding Indicator (Rounded Capsule Pill Shape)
-                    AnimatedPositioned(
-                      duration: const Duration(milliseconds: 300),
-                      curve: Curves.fastOutSlowIn,
-                      left: _currentIndex * itemWidth + 3,
-                      top: 2,
-                      bottom: 2,
-                      width: pillWidth,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: pillColor,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: AppColors.accentGold.withValues(alpha: 0.5),
-                            width: 1.0,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.3),
-                              blurRadius: 8,
-                              offset: const Offset(0, 3),
+          return Container(
+            margin: EdgeInsets.fromLTRB(16, 0, 16, footerBottomGap),
+            height: 66,
+            decoration: BoxDecoration(
+              color: navBgColor,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: borderColor, width: 1.2),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: isDark ? 0.5 : 0.25),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final itemWidth = constraints.maxWidth / _screens.length;
+                  final pillWidth = itemWidth - 6;
+
+                  return Stack(
+                    children: [
+                      // Smooth Animated Sliding Indicator (Rounded Capsule Pill Shape)
+                      AnimatedPositioned(
+                        duration: const Duration(milliseconds: 300),
+                        curve: Curves.fastOutSlowIn,
+                        left: _currentIndex * itemWidth + 3,
+                        top: 2,
+                        bottom: 2,
+                        width: pillWidth,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: pillColor,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: AppColors.accentGold.withValues(alpha: 0.5),
+                              width: 1.0,
                             ),
-                          ],
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.3),
+                                blurRadius: 8,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
 
-                    // Navigation Items Row
-                    Row(
-                      children: [
-                        _buildNavItem(0, Icons.home_rounded, Icons.home_outlined, 'Home', activeColor, unselectedColor),
-                        _buildNavItem(1, Icons.explore_rounded, Icons.explore_outlined, 'Explore', activeColor, unselectedColor),
-                        _buildNavItem(2, Icons.bookmark_rounded, Icons.bookmark_outline_rounded, 'Bookings', activeColor, unselectedColor),
-                        _buildNavItem(3, Icons.person_rounded, Icons.person_outline_rounded, 'Profile', activeColor, unselectedColor),
-                      ],
-                    ),
-                  ],
-                );
-              },
+                      // Navigation Items Row
+                      Row(
+                        children: [
+                          _buildNavItem(0, Icons.home_rounded, Icons.home_outlined, 'Home', activeColor, unselectedColor),
+                          _buildNavItem(1, Icons.explore_rounded, Icons.explore_outlined, 'Explore', activeColor, unselectedColor),
+                          _buildNavItem(2, Icons.bookmark_rounded, Icons.bookmark_outline_rounded, 'Bookings', activeColor, unselectedColor),
+                          _buildNavItem(3, Icons.person_rounded, Icons.person_outline_rounded, 'Profile', activeColor, unselectedColor),
+                        ],
+                      ),
+                    ],
+                  );
+                },
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }

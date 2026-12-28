@@ -121,7 +121,8 @@ void main() {
     // Tap CONTINUE
     await tester.ensureVisible(find.text('CONTINUE'));
     await tester.tap(find.text('CONTINUE'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
     expect(mockRepo.updatedName, 'Aarav Patel');
     expect(mockRepo.updatedEmail, 'aarav@example.com');

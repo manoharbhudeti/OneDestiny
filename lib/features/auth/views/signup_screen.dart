@@ -181,12 +181,12 @@ class _SignupScreenState extends State<SignupScreen> {
 
               // Brand Emblem Logo
               Image.asset(
-                'assets/images/one_destiny_logo_transparent.png',
+                'assets/images/onedestiny_full_logo.png',
                 width: logoWidth,
                 fit: BoxFit.contain,
                 filterQuality: FilterQuality.high,
                 errorBuilder: (context, error, stackTrace) => Image.asset(
-                  'assets/images/one_destiny_logo.png',
+                  'assets/images/one_destiny_logo_transparent.png',
                   width: logoWidth,
                   fit: BoxFit.contain,
                 ),

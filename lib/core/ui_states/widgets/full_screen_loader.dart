@@ -74,7 +74,7 @@ class _FullScreenLoaderState extends State<FullScreenLoader>
                 ),
                 padding: const EdgeInsets.all(14),
                 child: Image.asset(
-                  'assets/images/one_destiny_logo_transparent.png',
+                  'assets/images/onedestiny_header_logo.png',
                   fit: BoxFit.contain,
                   errorBuilder: (_, __, ___) => const Icon(
                     Icons.auto_awesome_rounded,

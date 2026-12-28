@@ -67,9 +67,7 @@ class VendorModel {
       distanceKm: (json['distanceKm'] as num?)?.toDouble() ?? 2.5,
       startingPrice: (json['startingPrice'] as num?)?.toDouble() ?? 0.0,
       location: json['baseLocation']?.toString() ?? json['location']?.toString() ?? 'India',
-      imageUrl: coverImg.isNotEmpty
-          ? coverImg
-          : 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80',
+      imageUrl: coverImg,
       isTrending: json['isFeatured'] as bool? ?? json['isTrending'] as bool? ?? false,
       isFavorite: isFavorite ?? (json['isFavorite'] == true || json['is_favorite'] == true),
       availableDays: days,

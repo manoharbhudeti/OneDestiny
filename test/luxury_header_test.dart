@@ -103,7 +103,7 @@ void main() {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 LuxuryHeader(
-                  greeting: 'Hello, Test User 👋',
+                  greeting: 'OneDestiny',
                   location: 'Hyderabad, India',
                   avatarUrl:
                       'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
@@ -141,7 +141,7 @@ void main() {
     expect(rect.left, equals(0.0));
     expect(rect.top, equals(0.0));
     expect(rect.width, equals(320.0));
-    expect(find.text('Hello, Test User 👋'), findsOneWidget);
+    expect(find.text('OneDestiny'), findsOneWidget);
     expect(find.text('Hyderabad, India'), findsOneWidget);
   });
 
@@ -208,11 +208,12 @@ void main() {
     expect(rect.width, equals(1440.0));
 
     // Tap to expand stats panel
-    await tester.tap(find.text('Hello, Test User 👋'));
+    await tester.tap(find.text('OneDestiny'));
     await tester.pumpAndSettle();
 
-    // Verify stats panel items appear without overflow
+    // Verify stats panel items appear without overflow and without View Profile
     expect(find.text('Quick Summary'), findsOneWidget);
+    expect(find.text('View Profile ›'), findsNothing);
     expect(find.text('Bookings'), findsOneWidget);
     expect(find.text('Active Chats'), findsNothing);
     expect(find.text('Saved Vendors'), findsOneWidget);

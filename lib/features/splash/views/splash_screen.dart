@@ -149,13 +149,13 @@ class _SplashScreenState extends State<SplashScreen>
                             child: Padding(
                               padding: const EdgeInsets.symmetric(horizontal: 24),
                               child: Image.asset(
-                                'assets/images/one_destiny_logo_transparent.png',
+                                'assets/images/onedestiny_full_logo.png',
                                 width: logoWidth,
                                 fit: BoxFit.contain,
                                 filterQuality: FilterQuality.high,
                                 errorBuilder: (context, error, stackTrace) {
                                   return Image.asset(
-                                    'assets/images/one_destiny_logo.png',
+                                    'assets/images/one_destiny_logo_transparent.png',
                                     width: logoWidth,
                                     fit: BoxFit.contain,
                                     filterQuality: FilterQuality.high,

@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_colors.dart';
 
 class ImageEditorScreen extends StatefulWidget {
@@ -25,6 +26,7 @@ class _ImageEditorScreenState extends State<ImageEditorScreen> {
   final GlobalKey _cropKey = GlobalKey();
 
   double _zoomLevel = 1.0;
+  int _rotationQuarterTurns = 0;
   bool _isCropping = false;
   late String _activeImageUrl;
 
@@ -52,16 +54,24 @@ class _ImageEditorScreenState extends State<ImageEditorScreen> {
   }
 
   void _updateZoomLevel(double newZoom) {
+    final clamped = newZoom.clamp(1.0, 4.0);
     setState(() {
-      _zoomLevel = newZoom;
-      final matrix = Matrix4.diagonal3Values(newZoom, newZoom, 1.0);
+      _zoomLevel = clamped;
+      final matrix = Matrix4.diagonal3Values(clamped, clamped, 1.0);
       _transformationController.value = matrix;
+    });
+  }
+
+  void _rotate90() {
+    setState(() {
+      _rotationQuarterTurns = (_rotationQuarterTurns + 1) % 4;
     });
   }
 
   void _resetEditor() {
     setState(() {
       _zoomLevel = 1.0;
+      _rotationQuarterTurns = 0;
       _transformationController.value = Matrix4.identity();
     });
   }
@@ -154,70 +164,51 @@ class _ImageEditorScreenState extends State<ImageEditorScreen> {
 
   Widget _buildFallbackIcon() {
     return Container(
-      color: Colors.grey.shade800,
+      color: const Color(0xFF26201D),
       child: const Center(
-        child: Icon(Icons.person, color: AppColors.accentGold, size: 64),
+        child: Icon(Icons.person_rounded, color: AppColors.accentGold, size: 64),
       ),
     );
   }
 
-
   @override
   Widget build(BuildContext context) {
     final screenSize = MediaQuery.of(context).size;
-    final cropBoxSize = (screenSize.width - 48).clamp(240.0, 360.0);
+    final cropBoxSize = (screenSize.width - 56).clamp(240.0, 340.0);
+    const goldColor = Color(0xFFEBC253);
 
     return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: Colors.black,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
-          onPressed: () => Navigator.pop(context, null),
-        ),
-        title: const Text(
-          'Edit Profile Photo (1:1)',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: AppColors.accentGold),
-            tooltip: 'Reset Zoom & Position',
-            onPressed: _resetEditor,
-          ),
-          IconButton(
-            icon: _isCropping
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accentGold),
-                  )
-                : const Icon(Icons.check_circle_rounded, color: AppColors.accentGold, size: 26),
-            tooltip: 'Save 1:1 Crop',
-            onPressed: _isCropping ? null : _processAndSaveCrop,
-          ),
-        ],
-      ),
+      backgroundColor: const Color(0xFF120C0A),
       body: SafeArea(
         child: Column(
           children: [
-            // Top Pinch/Pan Helper Banner
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              color: const Color(0xFF1E1E1E),
-              child: const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+            // Top Minimal Header Bar
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: Row(
                 children: [
-                  Icon(Icons.pinch_rounded, color: AppColors.accentGold, size: 16),
-                  SizedBox(width: 8),
-                  Text(
-                    'Pinch to Zoom • Drag to Pan inside 1:1 Frame',
-                    style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w500),
+                  _CircleHeaderButton(
+                    icon: Icons.close_rounded,
+                    iconColor: Colors.white,
+                    tooltip: 'Close',
+                    onTap: () => Navigator.pop(context, null),
+                  ),
+                  Expanded(
+                    child: Text(
+                      'Crop Photo',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.instrumentSans(
+                        color: Colors.white,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  _CircleHeaderButton(
+                    icon: Icons.refresh_rounded,
+                    iconColor: goldColor,
+                    tooltip: 'Reset Zoom & Position',
+                    onTap: _resetEditor,
                   ),
                 ],
               ),
@@ -225,60 +216,65 @@ class _ImageEditorScreenState extends State<ImageEditorScreen> {
 
             const Spacer(),
 
-            // Strict 1:1 Square Crop Viewport with RepaintBoundary
+            // Circular Crop Viewport with Dimmed Surround & Golden Ring
             Center(
-              child: Stack(
-                alignment: Alignment.center,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Outer Dimmed Backdrop Frame
-                  Container(
-                    width: cropBoxSize + 24,
-                    height: cropBoxSize + 24,
-                    decoration: BoxDecoration(
-                      color: Colors.black54,
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                  ),
-
-                  // Capturable 1:1 Square Crop Box
-                  RepaintBoundary(
-                    key: _cropKey,
-                    child: Container(
-                      width: cropBoxSize,
-                      height: cropBoxSize,
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade900,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: AppColors.accentGold, width: 2.0),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Colors.black87,
-                            blurRadius: 24,
-                            spreadRadius: 4,
+                  SizedBox(
+                    width: cropBoxSize,
+                    height: cropBoxSize,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        RepaintBoundary(
+                          key: _cropKey,
+                          child: Container(
+                            width: cropBoxSize,
+                            height: cropBoxSize,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF231C19),
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(18),
+                              child: InteractiveViewer(
+                                transformationController: _transformationController,
+                                minScale: 1.0,
+                                maxScale: 4.0,
+                                boundaryMargin: const EdgeInsets.all(120),
+                                child: RotatedBox(
+                                  quarterTurns: _rotationQuarterTurns,
+                                  child: _buildImageView(_activeImageUrl, cropBoxSize),
+                                ),
+                              ),
+                            ),
                           ),
-                        ],
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(14),
-                        child: InteractiveViewer(
-                          transformationController: _transformationController,
-                          minScale: 1.0,
-                          maxScale: 4.0,
-                          boundaryMargin: const EdgeInsets.all(120),
-                          child: _buildImageView(_activeImageUrl, cropBoxSize),
                         ),
-                      ),
+                        IgnorePointer(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(18),
+                            child: SizedBox(
+                              width: cropBoxSize,
+                              height: cropBoxSize,
+                              child: CustomPaint(
+                                painter: _CircularCropOverlayPainter(
+                                  ringColor: goldColor,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-
-                  // Rule-of-Thirds Grid Line Overlay for Visual Framing
-                  IgnorePointer(
-                    child: SizedBox(
-                      width: cropBoxSize,
-                      height: cropBoxSize,
-                      child: CustomPaint(
-                        painter: _CropGridOverlayPainter(borderColor: AppColors.accentGold),
-                      ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Pinch to zoom or drag to position',
+                    style: GoogleFonts.instrumentSans(
+                      color: Colors.white70,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w400,
                     ),
                   ),
                 ],
@@ -287,27 +283,37 @@ class _ImageEditorScreenState extends State<ImageEditorScreen> {
 
             const Spacer(),
 
-            // Bottom Manual Zoom Slider & Save Action Container
+            // Bottom Control Sheet (Zoom Slider + Rotate + Save Photo CTA)
             Container(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-              decoration: const BoxDecoration(
-                color: Color(0xFF141414),
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+              decoration: BoxDecoration(
+                color: const Color(0xFF1A1310),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+                border: Border(
+                  top: BorderSide(color: Colors.white.withValues(alpha: 0.08), width: 1),
+                ),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Zoom Control Slider
                   Row(
                     children: [
-                      const Icon(Icons.zoom_out_rounded, color: Colors.white70, size: 20),
+                      IconButton(
+                        onPressed: () => _updateZoomLevel(_zoomLevel - 0.25),
+                        icon: const Icon(Icons.zoom_out_rounded, color: Colors.white70, size: 20),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                        tooltip: 'Zoom Out',
+                      ),
                       Expanded(
                         child: SliderTheme(
                           data: SliderThemeData(
-                            activeTrackColor: AppColors.accentGold,
+                            trackHeight: 3,
+                            activeTrackColor: goldColor,
                             inactiveTrackColor: Colors.white24,
-                            thumbColor: AppColors.accentGoldLight,
-                            overlayColor: AppColors.accentGold.withValues(alpha: 0.2),
+                            thumbColor: goldColor,
+                            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+                            overlayColor: goldColor.withValues(alpha: 0.2),
                           ),
                           child: Slider(
                             value: _zoomLevel,
@@ -317,29 +323,69 @@ class _ImageEditorScreenState extends State<ImageEditorScreen> {
                           ),
                         ),
                       ),
-                      const Icon(Icons.zoom_in_rounded, color: Colors.white70, size: 20),
+                      IconButton(
+                        onPressed: () => _updateZoomLevel(_zoomLevel + 0.25),
+                        icon: const Icon(Icons.zoom_in_rounded, color: Colors.white70, size: 20),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                        tooltip: 'Zoom In',
+                      ),
+                      const SizedBox(width: 8),
+                      Material(
+                        color: const Color(0xFF28201C),
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          onTap: _rotate90,
+                          customBorder: const CircleBorder(),
+                          child: const SizedBox(
+                            width: 36,
+                            height: 36,
+                            child: Icon(
+                              Icons.rotate_right_rounded,
+                              color: Colors.white,
+                              size: 18,
+                            ),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
-
-                  const SizedBox(height: 14),
-
-                  // Save Crop CTA Button
+                  const SizedBox(height: 16),
                   SizedBox(
                     width: double.infinity,
-                    height: 48,
-                    child: ElevatedButton.icon(
+                    height: 50,
+                    child: ElevatedButton(
                       onPressed: _isCropping ? null : _processAndSaveCrop,
-                      icon: const Icon(Icons.crop_rounded, size: 18),
-                      label: const Text(
-                        'DONE & SAVE CROP (1:1)',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, letterSpacing: 0.5),
-                      ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primaryBurgundy,
                         foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        elevation: 2,
+                        disabledBackgroundColor: AppColors.primaryBurgundy.withValues(alpha: 0.6),
+                        shape: const StadiumBorder(),
+                        elevation: 0,
                       ),
+                      child: _isCropping
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(Icons.check_rounded, size: 18),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'Save Photo',
+                                  style: GoogleFonts.instrumentSans(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
                     ),
                   ),
                 ],
@@ -352,54 +398,104 @@ class _ImageEditorScreenState extends State<ImageEditorScreen> {
   }
 }
 
-/// Custom Painter for 1:1 Crop Grid Lines and Corner Anchors
-class _CropGridOverlayPainter extends CustomPainter {
-  final Color borderColor;
+class _CircleHeaderButton extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final String tooltip;
+  final VoidCallback onTap;
 
-  _CropGridOverlayPainter({required this.borderColor});
+  const _CircleHeaderButton({
+    required this.icon,
+    required this.iconColor,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: const Color(0xFF1E1714),
+        shape: CircleBorder(
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.1), width: 1),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: SizedBox(
+            width: 38,
+            height: 38,
+            child: Icon(icon, color: iconColor, size: 19),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Custom Painter for Dimmed Surround, Clipped Rule-of-Thirds Grid, and Golden Circle Ring
+class _CircularCropOverlayPainter extends CustomPainter {
+  final Color ringColor;
+
+  _CircularCropOverlayPainter({required this.ringColor});
 
   @override
   void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.shortestSide * 0.46;
+    final circleRect = Rect.fromCircle(center: center, radius: radius);
+
+    final fullPath = Path()..addRect(Offset.zero & size);
+    final circlePath = Path()..addOval(circleRect);
+    final dimmedOutside = Path.combine(PathOperation.difference, fullPath, circlePath);
+
+    canvas.drawPath(
+      dimmedOutside,
+      Paint()..color = Colors.black.withValues(alpha: 0.56),
+    );
+
+    canvas.save();
+    canvas.clipPath(circlePath);
     final gridPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.3)
+      ..color = Colors.white.withValues(alpha: 0.25)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.8;
 
-    final cornerPaint = Paint()
-      ..color = borderColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.5
-      ..strokeCap = StrokeCap.round;
+    final third = circleRect.width / 3;
+    canvas.drawLine(
+      Offset(circleRect.left + third, circleRect.top),
+      Offset(circleRect.left + third, circleRect.bottom),
+      gridPaint,
+    );
+    canvas.drawLine(
+      Offset(circleRect.left + third * 2, circleRect.top),
+      Offset(circleRect.left + third * 2, circleRect.bottom),
+      gridPaint,
+    );
+    canvas.drawLine(
+      Offset(circleRect.left, circleRect.top + third),
+      Offset(circleRect.right, circleRect.top + third),
+      gridPaint,
+    );
+    canvas.drawLine(
+      Offset(circleRect.left, circleRect.top + third * 2),
+      Offset(circleRect.right, circleRect.top + third * 2),
+      gridPaint,
+    );
+    canvas.restore();
 
-    // Draw Rule-of-Thirds Grid Lines
-    final w3 = size.width / 3;
-    final h3 = size.height / 3;
-
-    canvas.drawLine(Offset(w3, 0), Offset(w3, size.height), gridPaint);
-    canvas.drawLine(Offset(w3 * 2, 0), Offset(w3 * 2, size.height), gridPaint);
-    canvas.drawLine(Offset(0, h3), Offset(size.width, h3), gridPaint);
-    canvas.drawLine(Offset(0, h3 * 2), Offset(size.width, h3 * 2), gridPaint);
-
-    // Draw Corner Anchors
-    const cornerLength = 18.0;
-
-    // Top-Left
-    canvas.drawLine(const Offset(0, 0), const Offset(cornerLength, 0), cornerPaint);
-    canvas.drawLine(const Offset(0, 0), const Offset(0, cornerLength), cornerPaint);
-
-    // Top-Right
-    canvas.drawLine(Offset(size.width, 0), Offset(size.width - cornerLength, 0), cornerPaint);
-    canvas.drawLine(Offset(size.width, 0), Offset(size.width, cornerLength), cornerPaint);
-
-    // Bottom-Left
-    canvas.drawLine(Offset(0, size.height), Offset(cornerLength, size.height), cornerPaint);
-    canvas.drawLine(Offset(0, size.height), Offset(0, size.height - cornerLength), cornerPaint);
-
-    // Bottom-Right
-    canvas.drawLine(Offset(size.width, size.height), Offset(size.width - cornerLength, size.height), cornerPaint);
-    canvas.drawLine(Offset(size.width, size.height), Offset(size.width, size.height - cornerLength), cornerPaint);
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..color = ringColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6,
+    );
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _CircularCropOverlayPainter oldDelegate) =>
+      oldDelegate.ringColor != ringColor;
 }

@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
-import 'core/data/mock_data.dart';
 import 'core/services/analytics_service.dart';
 import 'core/services/auth_session.dart';
 import 'core/ui_states/ui_states.dart';
@@ -94,7 +93,12 @@ class _OneDestinyAppState extends State<OneDestinyApp> {
       case 'about':
         return const AboutOneDestinyScreen();
       case 'vendor':
-        return VendorDetailScreen(vendor: MockData.trendingVendors.first);
+        final vendorId = query['vendorId'] ?? query['id'];
+        final vendor = vendorId != null ? _appState.vendorById(vendorId) : null;
+        if (vendor != null) {
+          return VendorDetailScreen(vendor: vendor);
+        }
+        return MainNavigationScreen(themeModeNotifier: _themeModeNotifier, initialIndex: 1);
       case 'favorites':
         return const FavoritesScreen();
       case 'help':

@@ -2,8 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:one_destiny_customer_app/core/models/app_version_info.dart';
 import 'package:one_destiny_customer_app/core/services/app_version_service.dart';
+import 'package:one_destiny_customer_app/core/theme/app_colors.dart';
 import 'package:one_destiny_customer_app/core/theme/app_theme.dart';
 import 'package:one_destiny_customer_app/features/profile/views/about_onedestiny_screen.dart';
 
@@ -16,6 +18,10 @@ class _FakeAppVersionService extends AppVersionService {
 }
 
 void main() {
+  setUpAll(() {
+    GoogleFonts.config.allowRuntimeFetching = false;
+  });
+
   group('AppVersionInfo and Development Team Tests', () {
     test('AppVersionInfo.fromJson correctly parses development team from JSON', () {
       final jsonFile = File('assets/config/app_version.json');
@@ -60,14 +66,53 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      // Verify Development Team header
-      expect(find.text('Development Team'), findsOneWidget);
+      expect(find.text('Make every celebration in one place'), findsOneWidget);
+      expect(find.text('Ekame Technologies'), findsOneWidget);
 
-      // Verify developer names and roles
+      await tester.scrollUntilVisible(find.text('Development Team'), 200);
+      await tester.pumpAndSettle();
+
+      // Verify Development Team header and developers
+      expect(find.text('Development Team'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Datta'), 150);
       expect(find.text('Manohar'), findsOneWidget);
       expect(find.text('Datta'), findsOneWidget);
       expect(find.text('Developer'), findsNWidgets(2));
-      expect(find.text('Ekame Technologies'), findsOneWidget);
+
+      await tester.scrollUntilVisible(find.text("What's New"), 200);
+      expect(find.text("What's New"), findsOneWidget);
+    });
+
+    testWidgets('AboutOneDestinyScreen respects existing dark theme colors', (tester) async {
+      final fakeInfo = AppVersionInfo(
+        version: 'V 1.0.16+15',
+        build: 15,
+        releaseDate: '26/12/2026',
+        forceUpdate: false,
+        minimumSupportedVersion: 'V 1.0.16',
+        developedBy: 'Ekame Technologies',
+        developers: const [
+          DeveloperInfo(name: 'Manohar', role: 'Developer'),
+          DeveloperInfo(name: 'Datta', role: 'Developer'),
+        ],
+        releaseNotes: const ['Improved Notification Center'],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme,
+          home: AboutOneDestinyScreen(
+            versionService: _FakeAppVersionService(fakeInfo),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
+      expect(scaffold.backgroundColor, AppColors.darkBackground);
+      expect(find.text('Application Information'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Improved Notification Center'), 200);
+      expect(find.text('Improved Notification Center'), findsOneWidget);
     });
   });
 }
