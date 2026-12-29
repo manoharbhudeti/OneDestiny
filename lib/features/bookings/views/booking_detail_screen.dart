@@ -19,6 +19,41 @@ class BookingDetailScreen extends StatefulWidget {
 
 class _BookingDetailScreenState extends State<BookingDetailScreen> {
   late BookingModel _currentBooking;
+  bool _removed = false;
+  int _checkedRevision = -1;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final state = AppStateScope.of(context);
+    final latest = state.bookingById(widget.booking.id);
+    if (latest != null) {
+      _currentBooking = latest;
+      _removed = false;
+      return;
+    }
+    if (state.hasCompleteBookingHistory) {
+      _removed = true;
+      return;
+    }
+    // A booking can move out of a status filter or beyond the loaded pages.
+    final id = int.tryParse(widget.booking.id);
+    final revision = state.bookingRevision;
+    if (id == null || revision == 0 || revision == _checkedRevision) return;
+    _checkedRevision = revision;
+    state.fetchBookingDetail(id).then((booking) {
+      if (!mounted || revision != state.bookingRevision ||
+          state.bookingById(widget.booking.id) != null) {
+        return;
+      }
+      setState(() {
+        _removed = booking == null;
+        if (booking != null) _currentBooking = booking;
+      });
+    }).catchError((Object _) {
+      // Keep the last confirmed detail on connectivity failure.
+    });
+  }
 
   @override
   void initState() {
@@ -28,6 +63,12 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_removed) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Booking details')),
+        body: const Center(child: Text('This booking is no longer available.')),
+      );
+    }
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? AppColors.darkSurface : AppColors.lightSurface;
     final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
@@ -37,6 +78,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
     final isAcceptedOrConfirmed = _currentBooking.status == 'CONFIRMED' ||
         _currentBooking.status == 'VENDOR ACCEPTED' ||
         _currentBooking.status == 'IN PROGRESS';
+    final isCancelled = _currentBooking.status == 'CANCELLED';
 
     // Mock vendor blocked and booked dates for calendar demonstration
     final now = DateTime.now();
@@ -256,7 +298,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
               ),
 
             if (isAcceptedOrConfirmed) const SizedBox(height: 14),
-
+            if(!isCancelled)
             // Cancel / Modify Request Button
             OutlinedButton.icon(
               onPressed: () => _showCancelDialog(context),
@@ -409,14 +451,18 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
           ElevatedButton(
             onPressed: () async {
               final bookingId = _currentBooking.id;
-              await AppStateScope.read(context).cancelBooking(bookingId);
-              if (!context.mounted) return;
-              setState(() {
-                _currentBooking = _currentBooking.copyWith(status: 'CANCELLED');
-              });
+              final cancelled = await AppStateScope.read(context).cancelBooking(bookingId);
+              if (!context.mounted || !mounted) return;
+              if (cancelled) {
+                setState(() {
+                  _currentBooking = _currentBooking.copyWith(status: 'CANCELLED');
+                });
+              }
               Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Booking request cancelled.')),
+                SnackBar(content: Text(cancelled
+                    ? 'Booking request cancelled.'
+                    : 'Could not cancel this booking. Please check its status.')),
               );
             },
             style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),

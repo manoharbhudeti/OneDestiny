@@ -40,6 +40,7 @@ void main() async {
     debugPrint('[Main] FCM initialization failed: $e');
   }
 
+  await AuthSession.instance.restore();
   runApp(const OneDestinyApp());
 }
 
@@ -66,7 +67,8 @@ class _OneDestinyAppState extends State<OneDestinyApp> {
         : ThemeMode.light;
     _themeModeNotifier.value = initialTheme;
     _sessionSubscription = NetworkStateHandler.instance.sessionExpiredStream.listen((_) async {
-      AuthSession.instance.clear();
+      _appState.resetAuth();
+      await AuthSession.instance.clear();
       _handleSessionExpired();
     });
     _pushSubscription = FcmNotificationService.instance.listen(_handlePush);
@@ -74,7 +76,7 @@ class _OneDestinyAppState extends State<OneDestinyApp> {
 
   void _handlePush(FcmPush push) {
     if (push.type == 'booking' || push.type == 'lead') {
-      _appState.refreshBookings();
+      _appState.refreshBookings(force: true);
     }
   }
 

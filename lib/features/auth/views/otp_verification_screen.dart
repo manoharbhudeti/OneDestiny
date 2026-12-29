@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../core/network/api_response.dart';
 import '../../../core/services/auth_service.dart';
+import '../../../core/services/auth_session.dart';
 import '../../../core/state/app_state_scope.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
@@ -251,7 +252,9 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
     }
   }
 
-  void _navigateToHome() {
+  Future<void> _navigateToHome() async {
+    await AuthSession.instance.rememberAfterOnboarding();
+    if (!mounted) return;
     final appState = AppStateScope.read(context);
     if (!appState.hasSelectedLocation) {
       appState.requestFirstLoginLocationPrompt();

@@ -2,6 +2,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../auth/views/login_screen.dart';
+import '../../../core/services/auth_session.dart';
+import '../../main/views/main_navigation_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   final ValueNotifier<ThemeMode> themeModeNotifier;
@@ -43,7 +45,9 @@ class _SplashScreenState extends State<SplashScreen>
     if (_hasNavigated || !mounted) return;
     _hasNavigated = true;
 
-    final targetScreen = LoginScreen(themeModeNotifier: widget.themeModeNotifier);
+    final targetScreen = AuthSession.instance.token == null
+        ? LoginScreen(themeModeNotifier: widget.themeModeNotifier)
+        : MainNavigationScreen(themeModeNotifier: widget.themeModeNotifier);
 
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(

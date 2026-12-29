@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'dart:async';
 
 import '../network/api_response.dart';
+import 'page_feed.dart';
 import '../ui_states/utils/error_message_mapper.dart';
 import 'package:flutter/material.dart';
 
@@ -58,7 +59,19 @@ class AppState extends ChangeNotifier {
     avatarUrl: '',
     notificationsEnabled: true,
   );
-  List<BookingModel> _bookings = [];
+  late final _allBookings = PageFeed<BookingModel>(
+    (page) => _repository.getBookings(page: page), (b) => b.id, notifyListeners,
+  );
+  String? _bookingStatus;
+  String get bookingStatus => _bookingStatus ?? 'ALL';
+  late final _statusBookings = PageFeed<BookingModel>(
+    (page) => _repository.getBookings(page: page, status: _bookingStatus),
+    (b) => b.id, notifyListeners,
+  );
+  PageFeed<BookingModel> get bookingFeed =>
+      _bookingStatus == null ? _allBookings : _statusBookings;
+  List<BookingModel> get _bookings => _allBookings.items;
+  set _bookings(List<BookingModel> value) => _allBookings.items = value;
   List<ChatConversationModel> _conversations = [];
   List<NotificationModel> _notifications = [];
   List<FaqItem> _faqs = [];
@@ -69,11 +82,9 @@ class AppState extends ChangeNotifier {
 
   bool _isLoadingInitial = true;
   bool _isLoadingVendors = false;
-  bool _isLoadingBookings = false;
   bool _isLoadingChat = false;
 
   String? _vendorsError;
-  String? _bookingsError;
   String? _chatError;
 
   String _homeSelectedCategoryId = 'all';
@@ -103,8 +114,8 @@ class AppState extends ChangeNotifier {
   List<EventModel> get events => List.unmodifiable(_events);
   List<CategoryModel> get categories => List.unmodifiable(_categories);
   List<ServiceModel> get popularServices => List.unmodifiable(_popularServices);
-  List<VendorModel> get nearbyVendors => List.unmodifiable(_nearbyVendors);
-  List<VendorModel> get trendingVendors => List.unmodifiable(_trendingVendors);
+  List<VendorModel> get nearbyVendors => List.unmodifiable(_nearbyVendors.map(withBookingStatus));
+  List<VendorModel> get trendingVendors => List.unmodifiable(_trendingVendors.map(withBookingStatus));
   List<BookingModel> get bookings => List.unmodifiable(_bookings);
   UserProfileModel get profile => _profile;
   String get activeLocation => _activeLocation;
@@ -117,19 +128,12 @@ class AppState extends ChangeNotifier {
   int get conversationCount => _conversations.length;
   bool get isLoadingInitial => _isLoadingInitial;
   bool get isLoadingVendors => _isLoadingVendors;
-  bool get isLoadingBookings => _isLoadingBookings;
   bool get isLoadingChat => _isLoadingChat;
   String? get vendorsError => _vendorsError;
-  String? get bookingsError => _bookingsError;
   String? get chatError => _chatError;
 
   void clearVendorsError() {
     _vendorsError = null;
-    notifyListeners();
-  }
-
-  void clearBookingsError() {
-    _bookingsError = null;
     notifyListeners();
   }
 
@@ -202,14 +206,17 @@ class AppState extends ChangeNotifier {
     for (final v in _nearbyVendors) {
       map[v.id] = v;
     }
-    return map.values.toList();
+    for (final v in exploreFeed.items) {
+      map[v.id] = v;
+    }
+    return map.values.map(withBookingStatus).toList();
   }
 
   List<VendorModel> get favoriteVendors =>
       allVendors.where((vendor) => vendor.isFavorite).toList(growable: false);
 
   List<VendorModel> get filteredTrendingVendors {
-    final source = _trendingVendors.isNotEmpty ? _trendingVendors : allVendors;
+    final source = _trendingVendors.isNotEmpty ? trendingVendors : allVendors;
     final list = source.where((vendor) {
       final matchesQuery = _matchesQuery(vendor, _homeSearchQuery);
       final matchesCat = _matchesCategoryId(vendor, _homeSelectedCategoryId);
@@ -226,22 +233,48 @@ class AppState extends ChangeNotifier {
     return List.unmodifiable(list);
   }
 
-  List<VendorModel> get filteredExploreVendors {
-    final source = allVendors;
-    final list = source.where((vendor) {
-      final matchesQuery = _matchesQuery(vendor, _exploreSearchQuery);
-      final matchesCat = _matchesCategoryName(vendor, _exploreSelectedCategory);
-      final matchesPrice = vendor.startingPrice >= _exploreMinPrice && vendor.startingPrice <= _exploreMaxPrice;
-      final matchesDate = vendor.isAvailableOnDate(_exploreSelectedDate);
-      return matchesQuery && matchesCat && matchesPrice && matchesDate;
-    }).toList();
+  Timer? _searchTimer;
+  late final exploreFeed = PageFeed<VendorModel>(
+    (page) => _repository.searchVendors(
+      query: _exploreSearchQuery,
+      categoryId: _categories.where((c) => c.title == _exploreSelectedCategory).firstOrNull?.id,
+      minPrice: _exploreMinPrice,
+      maxPrice: _exploreMaxPrice,
+      sortBy: _exploreSortBy,
+      page: page,
+    ),
+    (v) => v.id,
+    notifyListeners,
+  );
 
-    if (_exploreSortBy == 'price_low_high') {
-      list.sort((a, b) => a.startingPrice.compareTo(b.startingPrice));
-    } else if (_exploreSortBy == 'price_high_low') {
-      list.sort((a, b) => b.startingPrice.compareTo(a.startingPrice));
+  List<VendorModel> get filteredExploreVendors => exploreFeed.items
+      .map(withBookingStatus)
+      .where((v) => v.isAvailableOnDate(_exploreSelectedDate))
+      .toList();
+
+  void _reloadExplore({bool debounce = false}) {
+    _searchTimer?.cancel();
+    if (debounce) {
+      exploreFeed.reset();
+      _searchTimer = Timer(const Duration(milliseconds: 300), exploreFeed.next);
+      notifyListeners();
+    } else {
+      exploreFeed.refresh();
     }
-    return List.unmodifiable(list);
+  }
+
+  @override
+  void dispose() {
+    _bookingRevision++;
+    _confirmedRevision = 0;
+    _bookingSync = null;
+    _activeByVendor = null;
+    _homeRevision++;
+    _searchTimer?.cancel();
+    exploreFeed.reset();
+    _allBookings.reset();
+    _statusBookings.reset();
+    super.dispose();
   }
 
   int _avatarRevision = 0;
@@ -260,33 +293,19 @@ class AppState extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final catsFuture = _repository.getCategories();
-      final flashCardsFuture = _repository.getFlashCards();
-      final eventsFuture = _repository.getEvents();
-      final popularServicesFuture = _repository.getPopularServices();
-      final profileFuture = refreshProfile();
-      final bookingsFuture = _repository.getBookings();
-      final trendingFuture = _repository.getTrendingVendors();
-      final nearbyFuture = _repository.getNearbyVendors();
-
-      final results = await Future.wait([
-        catsFuture,
-        flashCardsFuture,
-        eventsFuture,
-        popularServicesFuture,
-        profileFuture,
-        bookingsFuture,
-        trendingFuture,
-        nearbyFuture,
+      // Home cards should not wait for bookings, profile or Explore.
+      await Future.wait<void>([
+        refreshHome(),
+        _repository.getCategories().then((items) { _categories = items; }),
+        _repository.getFlashCards().then((items) {
+          _flashCards = items;
+          if (items.isNotEmpty) notifyListeners();
+        }),
+        _repository.getEvents().then((items) { _events = items; }),
+        _repository.getPopularServices().then((items) { _popularServices = items; }),
+        refreshProfile(),
+        refreshBookings(),
       ]);
-
-      _categories = results[0] as List<CategoryModel>;
-      _flashCards = results[1] as List<FlashCardModel>;
-      _events = results[2] as List<EventModel>;
-      _popularServices = results[3] as List<ServiceModel>;
-      _bookings = results[5] as List<BookingModel>;
-      _trendingVendors = results[6] as List<VendorModel>;
-      _nearbyVendors = results[7] as List<VendorModel>;
     } catch (e) {
       debugPrint('[AppState loadInitialData Error] $e');
     } finally {
@@ -295,40 +314,138 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  int _homeRevision = 0;
+
   Future<void> refreshHome() async {
+    final revision = ++_homeRevision;
     _isLoadingVendors = true;
     _vendorsError = null;
     notifyListeners();
-    try {
-      final trending = await _repository.getTrendingVendors();
-      final nearby = await _repository.getNearbyVendors();
-      _trendingVendors = trending;
-      _nearbyVendors = nearby;
-      _vendorsError = null;
-    } catch (e) {
-      _vendorsError = ErrorMessageMapper.map(e);
-      debugPrint('[AppState refreshHome Error] $e');
-    } finally {
-      _isLoadingVendors = false;
-      notifyListeners();
+
+    Future<void> load(Future<List<VendorModel>> Function() fetch,
+        void Function(List<VendorModel>) apply) async {
+      try {
+        final items = await fetch();
+        if (revision != _homeRevision) return;
+        apply(items);
+        notifyListeners();
+      } catch (e) {
+        if (revision == _homeRevision) _vendorsError = ErrorMessageMapper.map(e);
+      }
     }
+
+    await Future.wait([
+      load(() => _repository.getTrendingVendors(), (items) => _trendingVendors = items),
+      load(() => _repository.getNearbyVendors(), (items) => _nearbyVendors = items),
+    ]);
+    if (revision != _homeRevision) return;
+    if (_trendingVendors.isNotEmpty || _nearbyVendors.isNotEmpty) _vendorsError = null;
+    _isLoadingVendors = false;
+    notifyListeners();
   }
 
-  Future<void> refreshBookings() async {
-    _isLoadingBookings = true;
-    _bookingsError = null;
-    notifyListeners();
-    try {
-      _bookings = await _repository.getBookings();
-      _bookingsError = null;
-    } catch (e) {
-      _bookingsError = ErrorMessageMapper.map(e);
-      debugPrint('[AppState refreshBookings Error] $e');
-    } finally {
-      _isLoadingBookings = false;
-      notifyListeners();
-    }
+  void selectBookingStatus(String status) {
+    if (status == bookingStatus) return;
+    _statusBookings.reset();
+    _bookingStatus = status == 'ALL' ? null : status;
+    if (_bookingStatus == null) _allBookings.reset();
+    refreshBookings(force: true);
   }
+
+  int _bookingRevision = 0;
+  Future<void>? _bookingSync;
+  Map<String, BookingModel>? _activeByVendor;
+  static const _activeStatuses = {'PENDING', 'CONFIRMED', 'TENTATIVE', 'REQUESTED'};
+
+  // Do not infer a deletion from a missing row on just the first page.
+  Future<List<BookingModel>> _activePages(String status, int revision) async {
+    if (_bookingStatus == status && _statusBookings.page > 0 &&
+        !_statusBookings.hasMore && !_statusBookings.loading && _statusBookings.error == null) {
+      return _statusBookings.items;
+    }
+    final rows = <BookingModel>[];
+    for (var page = 1; revision == _bookingRevision; page++) {
+      final result = await _repository.getBookings(page: page, status: status);
+      if (result.page != page) throw StateError('Unexpected booking page');
+      rows.addAll(result.items);
+      if (!result.hasNextPage) break;
+    }
+    return rows;
+  }
+
+  Future<void> refreshBookings({bool force = false}) {
+    if (!force && _bookingSync != null) return _bookingSync!;
+    final revision = ++_bookingRevision;
+    return _bookingSync = _syncBookings(revision).whenComplete(() {
+      if (revision == _bookingRevision) _bookingSync = null;
+    });
+  }
+
+  Future<void> _syncBookings(int revision) async {
+    await Future.wait([
+      _allBookings.revalidate(),
+      if (_bookingStatus != null) _statusBookings.revalidate(),
+    ]);
+    if (revision != _bookingRevision || _allBookings.error != null) return;
+    // A complete unfiltered history is authoritative even if the filter failed.
+    if (!_allBookings.hasMore && _bookingStatus != null && _statusBookings.error != null) {
+      _statusBookings.items = _bookings.where((b) => b.status == _bookingStatus).toList();
+      _statusBookings.page = 1;
+      _statusBookings.hasMore = false;
+      _statusBookings.error = null;
+    }
+    Iterable<BookingModel> rows = _bookings;
+    if (_allBookings.hasMore) {
+      try {
+        final pages = await Future.wait([
+          for (final status in ['PENDING', 'CONFIRMED', 'TENTATIVE'])
+            _activePages(status, revision),
+        ]);
+        if (revision != _bookingRevision) return;
+        rows = pages.expand((page) => page);
+      } catch (e) {
+        debugPrint('Could not refresh active booking statuses: $e');
+        return;
+      }
+    }
+    final active = <String, BookingModel>{};
+    for (final booking in rows) {
+      if (!_activeStatuses.contains(booking.status)) continue;
+      final previous = active[booking.vendorId];
+      if (previous == null || (int.tryParse(booking.id) ?? 0) >
+          (int.tryParse(previous.id) ?? 0)) {
+        active[booking.vendorId] = booking;
+      }
+    }
+    _activeByVendor = active;
+    _confirmedRevision = revision;
+    notifyListeners();
+  }
+
+  VendorModel withBookingStatus(VendorModel vendor) {
+    final active = getActiveBookingForVendor(vendor.id);
+    if (active == null) {
+      return _activeByVendor != null && vendor.hasActiveBooking
+          ? vendor.copyWith(clearBooking: true)
+          : vendor;
+    }
+    return vendor.copyWith(
+      bookingId: int.tryParse(active.id),
+      bookingStatus: active.status,
+      hasActiveBooking: true,
+    );
+  }
+
+  BookingModel? bookingById(String id) => [
+    ..._bookings, ...?_activeByVendor?.values, ..._statusBookings.items,
+  ].where((b) => b.id == id).firstOrNull;
+
+  int get bookingRevision => _confirmedRevision;
+  int _confirmedRevision = 0;
+  Future<BookingModel?> fetchBookingDetail(int id) => _repository.getBookingDetail(id);
+
+  bool get hasCompleteBookingHistory => _allBookings.page > 0 &&
+      !_allBookings.hasMore && _allBookings.error == null;
 
   Future<void> refreshConversations({bool silent = false}) async {
     if (!silent) {
@@ -353,7 +470,7 @@ class AppState extends ChangeNotifier {
     _notifications = _repository.getNotifications();
     await Future.wait([
       refreshProfile(),
-      refreshBookings(),
+      refreshBookings(force: true),
       refreshHome(),
       refreshConversations(silent: true),
     ]);
@@ -400,7 +517,7 @@ class AppState extends ChangeNotifier {
 
   void setExploreDateFilter(DateTime? date) {
     _exploreSelectedDate = date;
-    notifyListeners();
+    _reloadExplore();
   }
 
   void applyExploreFilters({
@@ -413,15 +530,19 @@ class AppState extends ChangeNotifier {
     _exploreMaxPrice = maxPrice;
     _exploreSortBy = sortBy;
     _exploreSelectedDate = selectedDate;
-    notifyListeners();
+    _reloadExplore();
   }
 
-  void resetExploreFilters() {
+  void resetExploreFilters({bool clearSearch = false}) {
+    if (clearSearch) {
+      _exploreSearchQuery = '';
+      _exploreSelectedCategory = 'All';
+    }
     _exploreMinPrice = 0.0;
     _exploreMaxPrice = 500000.0;
     _exploreSortBy = 'popular';
     _exploreSelectedDate = null;
-    notifyListeners();
+    _reloadExplore();
   }
 
   List<ChatConversationModel> get filteredConversations {
@@ -563,12 +684,12 @@ class AppState extends ChangeNotifier {
 
   void selectExploreCategory(String category) {
     _exploreSelectedCategory = category;
-    notifyListeners();
+    _reloadExplore();
   }
 
   void updateExploreSearch(String query) {
     _exploreSearchQuery = query;
-    notifyListeners();
+    _reloadExplore(debounce: true);
   }
 
   void updateChatSearch(String query) {
@@ -618,6 +739,12 @@ class AppState extends ChangeNotifier {
   }
 
   void resetAuth() {
+    _bookingRevision++;
+    _confirmedRevision = 0;
+    _bookingSync = null;
+    _activeByVendor = null;
+    _homeRevision++;
+    _isLoadingVendors = false;
     _locationSelected = false;
     _pendingFirstLoginLocationPrompt = false;
     _activeLocation = 'Select location';
@@ -632,7 +759,11 @@ class AppState extends ChangeNotifier {
       avatarUrl: '',
       notificationsEnabled: true,
     );
-    _bookings = [];
+    _searchTimer?.cancel();
+    exploreFeed.reset();
+    _bookingStatus = null;
+    _statusBookings.reset();
+    _allBookings.reset();
     _conversations = [];
     _notifications = _repository.getNotifications();
     _messagesByConversation.clear();
@@ -649,31 +780,19 @@ class AppState extends ChangeNotifier {
 
   Future<void> toggleFavorite(String vendorId) async {
     _nearbyVendors = _toggleFavoriteInList(_nearbyVendors, vendorId);
+    exploreFeed.items = _toggleFavoriteInList(exploreFeed.items, vendorId);
     _trendingVendors = _toggleFavoriteInList(_trendingVendors, vendorId);
     notifyListeners();
 
   }
 
-  bool hasActiveBookingForVendor(String vendorId) {
-    return _bookings.any((b) =>
-        b.vendorId == vendorId &&
-        (b.status == 'PENDING' ||
-         b.status == 'CONFIRMED' ||
-         b.status == 'TENTATIVE' ||
-         b.status == 'REQUESTED'));
-  }
+  bool hasActiveBookingForVendor(String vendorId) =>
+      getActiveBookingForVendor(vendorId) != null;
 
   BookingModel? getActiveBookingForVendor(String vendorId) {
-    try {
-      return _bookings.firstWhere((b) =>
-          b.vendorId == vendorId &&
-          (b.status == 'PENDING' ||
-           b.status == 'CONFIRMED' ||
-           b.status == 'TENTATIVE' ||
-           b.status == 'REQUESTED'));
-    } catch (_) {
-      return null;
-    }
+    if (_activeByVendor != null) return _activeByVendor![vendorId];
+    return _bookings.where((b) => b.vendorId == vendorId &&
+        _activeStatuses.contains(b.status)).firstOrNull;
   }
 
   String? getBookingStatusForVendor(String vendorId) {
@@ -693,7 +812,7 @@ class AppState extends ChangeNotifier {
     int? guestCount,
     double? budget,
   }) async {
-    if (vendor.hasActiveBooking || hasActiveBookingForVendor(vendor.id)) {
+    if (withBookingStatus(vendor).hasActiveBooking) {
       return 'A booking request already exists with ${vendor.name}.';
     }
 
@@ -716,13 +835,17 @@ class AppState extends ChangeNotifier {
       );
 
       if (res.success && res.data != null) {
-        _bookings = [res.data!, ..._bookings];
-        _applyVendorBookingStatus(vendor.id, res.data!.status, int.tryParse(res.data!.id));
+        _bookings = [res.data!, ..._bookings.where((b) => b.id != res.data!.id)];
+        _activeByVendor?[vendor.id] = res.data!;
+        unawaited(refreshBookings(force: true));
         notifyListeners();
         return null;
       }
 
-      final message = res.message.trim();
+      var message = res.message.trim();
+      if(res.errors.isNotEmpty){
+        message += " ${res.errors.join(" , ")}";
+      }
       return message.isNotEmpty ? message : 'Could not submit the booking request.';
     }
 
@@ -747,7 +870,7 @@ class AppState extends ChangeNotifier {
       ),
       ..._bookings,
     ];
-    _applyVendorBookingStatus(vendor.id, 'REQUESTED', null);
+    _activeByVendor?[vendor.id] = _bookings.first;
     notifyListeners();
     return null;
   }
@@ -763,19 +886,18 @@ class AppState extends ChangeNotifier {
   Future<bool> cancelBooking(String bookingId, {String? reason}) async {
     final parsedId = int.tryParse(bookingId);
     if (parsedId != null) {
-      final res = await _repository.cancelBooking(parsedId, reason: reason);
-      if (res.success && res.data != null) {
-        _bookings = _bookings.map((b) => b.id == bookingId ? res.data! : b).toList();
-        notifyListeners();
-        return true;
+      final result = await _repository.cancelBooking(parsedId, reason: reason);
+      if (!result.success) {
+        await refreshBookings(force: true);
+        return false;
       }
     }
-
-    _bookings = _bookings.map((b) {
-      if (b.id != bookingId) return b;
-      return b.copyWith(status: 'CANCELLED');
-    }).toList();
+    _bookings = _bookings.map((b) => b.id == bookingId
+        ? b.copyWith(status: 'CANCELLED') : b).toList();
+    _statusBookings.items.removeWhere((b) => b.id == bookingId);
+    _activeByVendor?.removeWhere((_, b) => b.id == bookingId);
     notifyListeners();
+    if (parsedId != null) unawaited(refreshBookings(force: true));
     return true;
   }
 
@@ -915,26 +1037,7 @@ class AppState extends ChangeNotifier {
     return vendor.category.toLowerCase().contains(category);
   }
 
-  void _applyVendorBookingStatus(String vendorId, String status, int? bookingId) {
-    _nearbyVendors = _updateVendorBookingInList(_nearbyVendors, vendorId, status, bookingId);
-    _trendingVendors = _updateVendorBookingInList(_trendingVendors, vendorId, status, bookingId);
-  }
 
-  List<VendorModel> _updateVendorBookingInList(
-    List<VendorModel> vendors,
-    String vendorId,
-    String status,
-    int? bookingId,
-  ) {
-    return vendors.map((vendor) {
-      if (vendor.id != vendorId) return vendor;
-      return vendor.copyWith(
-        bookingStatus: status,
-        bookingId: bookingId,
-        hasActiveBooking: true,
-      );
-    }).toList(growable: false);
-  }
 
   List<VendorModel> _toggleFavoriteInList(List<VendorModel> vendors, String vendorId) {
     return vendors.map((vendor) {

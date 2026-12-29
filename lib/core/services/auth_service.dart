@@ -126,7 +126,7 @@ class AuthService {
       final isSuccess = type == 'success' || status == 'success';
 
       if (isSuccess) {
-        final msg = response['message']?.toString() ?? 'OTP resent successfully.';
+        final msg = 'OTP resent successfully.';
         return ApiResponse<String>.ok(msg, msg);
       }
 
@@ -419,7 +419,7 @@ class AuthService {
     try {
       await AnalyticsService.instance.setUserId(null);
     } catch (_) {}
-    AuthSession.instance.clear();
+    await AuthSession.instance.clear();
   }
 
   Future<bool> updateFcmToken(String fcmToken) async {
@@ -478,12 +478,13 @@ class AuthService {
     final role = user['role']?.toString() ?? 'User';
 
     if (token.isNotEmpty) {
-      AuthSession.instance.start(
+      await AuthSession.instance.start(
         token: token,
         refreshToken: refreshToken,
         expiresAt: expiresAt,
         userId: userId,
       );
+      print('saved the details');
 
       // Acquire and register FCM token right after successful login
       try {

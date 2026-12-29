@@ -848,13 +848,13 @@ class _ProfileScreenState extends State<ProfileScreen> with AutomaticKeepAliveCl
   }
 
   void _showBookingHistoryModal(BuildContext context) {
-    final bookings = AppStateScope.read(context).bookings;
-
+    AppStateScope.read(context).refreshBookings();
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) {
+        final bookings = AppStateScope.of(context).bookings;
         final isDark = Theme.of(context).brightness == Brightness.dark;
         final bgSurface = isDark ? AppColors.darkSurface : AppColors.lightSurface;
 

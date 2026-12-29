@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../core/services/auth_session.dart';
 import '../../../core/services/location_service.dart';
 import '../../../core/state/app_state_scope.dart';
 import '../../../core/theme/app_colors.dart';
@@ -25,7 +27,30 @@ class MainNavigationScreen extends StatefulWidget {
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
 }
 
-class _MainNavigationScreenState extends State<MainNavigationScreen> {
+class _MainNavigationScreenState extends State<MainNavigationScreen> with WidgetsBindingObserver {
+  Timer? _bookingTimer;
+
+  void _syncBookings() {
+    if (mounted && AuthSession.instance.token != null) {
+      AppStateScope.read(context).refreshBookings();
+    }
+  }
+
+  void _startSync() {
+    _bookingTimer?.cancel();
+    _bookingTimer = Timer.periodic(const Duration(minutes: 1), (_) => _syncBookings());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _syncBookings();
+      _startSync();
+    } else {
+      _bookingTimer?.cancel();
+    }
+  }
+
   int _currentIndex = 0;
   late final PageController _pageController;
 
@@ -34,6 +59,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _startSync();
     _currentIndex = widget.initialIndex;
     _pageController = PageController(initialPage: widget.initialIndex);
 
@@ -72,6 +99,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _bookingTimer?.cancel();
     _pageController.dispose();
     super.dispose();
   }
@@ -109,6 +138,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         controller: _pageController,
         physics: const BouncingScrollPhysics(),
         onPageChanged: (index) {
+          _syncBookings();
           setState(() {
             _currentIndex = index;
           });

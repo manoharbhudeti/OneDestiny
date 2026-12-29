@@ -1,9 +1,9 @@
 {
-  "version": "V 28.12.26",
-  "build": 16,
-  "releaseDate": "28/12/2026",
+  "version": "V 1.0.17",
+  "build": 17,
+  "releaseDate": "29/12/2026",
   "forceUpdate": true,
-  "minimumSupportedVersion": "V 1.0.16",
+  "minimumSupportedVersion": "V 1.0.17",
   "developedBy": "Ekame Technologies",
   "developers": [
     {
@@ -18,8 +18,9 @@
     }
   ],
   "releaseNotes": [
-    "Fixed bugs",
-    "Settings panel changed",
-    "UI enhancements"
+    "Improved the security",
+    "Added more animation",
+    "Fixed the some Bugs",
+    "Implemented the scroll based pagination"
   ]
 }

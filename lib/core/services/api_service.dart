@@ -81,6 +81,9 @@ class ApiService {
           )
           .timeout(_timeout);
 
+      if (AuthSession.instance.refreshToken != refreshToken) {
+        return _RefreshOutcome.unavailable;
+      }
       debugPrint('[API Refresh ${response.statusCode}]');
       if (response.statusCode == 401 || response.statusCode == 400) {
         return _RefreshOutcome.rejected;
@@ -98,10 +101,7 @@ class ApiService {
 
       final nextRefresh = payload['refreshToken']?.toString();
       final expiresAt = DateTime.tryParse(payload['expiresAt']?.toString() ?? '');
-      if (AuthSession.instance.refreshToken != refreshToken) {
-        return _RefreshOutcome.unavailable;
-      }
-      AuthSession.instance.renew(
+      await AuthSession.instance.renew(
         token: accessToken,
         refreshToken: nextRefresh,
         expiresAt: expiresAt,
@@ -138,8 +138,12 @@ class ApiService {
       }
     }
 
-    var response = await call(await _getHeaders(requiresAuth: requiresAuth));
-    if (response.statusCode != 401 || !requiresAuth || !allowRefresh) {
+    final headers = await _getHeaders(requiresAuth: requiresAuth);
+    var response = await call(headers);
+    // A startup request without credentials cannot invalidate a later login.
+    if (response.statusCode != 401 || !requiresAuth || !allowRefresh ||
+        !headers.containsKey('Authorization') ||
+        headers['Authorization'] != 'Bearer ${AuthSession.instance.token}') {
       return _Transport(response);
     }
 
@@ -264,26 +268,27 @@ class ApiService {
       debugPrint('[API GET Paged Response ${response.statusCode}]');
       NetworkStateHandler.instance.setConnectivity(true);
 
-      if (response.statusCode == 401) {
-        if (sent.sessionExpired) {
-          NetworkStateHandler.instance.notifySessionExpired();
-        }
-        return const PagedResponse();
+      if (sent.sessionExpired) {
+        NetworkStateHandler.instance.notifySessionExpired();
       }
-
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        final decoded = json.decode(utf8.decode(response.bodyBytes));
-        if (decoded is Map<String, dynamic>) {
-          return PagedResponse<T>.fromJson(decoded, fromJsonItem);
-        }
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw HttpException('Request failed: ${response.statusCode}');
       }
-      return const PagedResponse();
+      final decoded = json.decode(utf8.decode(response.bodyBytes));
+      if (decoded is! Map<String, dynamic> || decoded['success'] == false) {
+        throw const FormatException('Invalid page response');
+      }
+      final data = decoded['data'] ?? decoded;
+      final raw = data is Map ? data['items'] ?? data['data'] : data;
+      if (raw is! List) throw const FormatException('Missing page items');
+      final result = PagedResponse<T>.fromJson(decoded, fromJsonItem);
+      if (raw.length != result.items.length) {
+        throw const FormatException('Incomplete page data');
+      }
+      return result;
     } on SocketException {
       NetworkStateHandler.instance.setConnectivity(false);
-      return const PagedResponse();
-    } catch (e) {
-      debugPrint('[API GET Paged Error] $url: $e');
-      return const PagedResponse();
+      rethrow;
     }
   }
 

@@ -24,7 +24,7 @@ abstract class AppRepository {
   Future<List<ServiceModel>> getPopularServices();
   Future<List<VendorModel>> getNearbyVendors({String? city, String? categoryId, String? search});
   Future<List<VendorModel>> getTrendingVendors({String? city, String? categoryId});
-  Future<List<VendorModel>> searchVendors({
+  Future<PagedResponse<VendorModel>> searchVendors({
     String? query,
     String? categoryId,
     String? city,
@@ -54,7 +54,7 @@ abstract class AppRepository {
     int? guestCount,
     double? budget,
   });
-  Future<List<BookingModel>> getBookings();
+  Future<PagedResponse<BookingModel>> getBookings({int page = 1, String? status});
   Future<BookingModel?> getBookingDetail(int bookingId);
   Future<ApiResponse<BookingModel>> cancelBooking(int bookingId, {String? reason});
   Future<List<ChatConversationModel>> getConversations();
@@ -119,25 +119,25 @@ class ApiAppRepository implements AppRepository {
 
   @override
   Future<List<VendorModel>> getNearbyVendors({String? city, String? categoryId, String? search}) async {
-    return searchVendors(
+    return (await searchVendors(
       city: city,
       categoryId: categoryId,
       query: search,
       sortBy: 'nearby',
-    );
+    )).items;
   }
 
   @override
   Future<List<VendorModel>> getTrendingVendors({String? city, String? categoryId}) async {
-    return searchVendors(
+    return (await searchVendors(
       city: city,
       categoryId: categoryId,
       sortBy: 'popular',
-    );
+    )).items;
   }
 
   @override
-  Future<List<VendorModel>> searchVendors({
+  Future<PagedResponse<VendorModel>> searchVendors({
     String? query,
     String? categoryId,
     String? city,
@@ -147,54 +147,45 @@ class ApiAppRepository implements AppRepository {
     int page = 1,
     int pageSize = 20,
   }) async {
-    try {
-      final queryParams = <String, String>{
-        'page': page.toString(),
-        'pageSize': pageSize.toString(),
-      };
-
-      if (query != null && query.trim().isNotEmpty) {
-        queryParams['search'] = query.trim();
-      }
-      if (categoryId != null && categoryId != 'all' && categoryId != 'All') {
-        final parsedCatId = int.tryParse(categoryId);
-        if (parsedCatId != null) {
-          queryParams['categoryId'] = parsedCatId.toString();
-        }
-      }
-      if (city != null && city.trim().isNotEmpty && !city.toLowerCase().contains('all')) {
-        queryParams['city'] = city.trim();
-      }
-      if (minPrice != null && minPrice > 0) {
-        queryParams['minPrice'] = minPrice.toString();
-      }
-      if (maxPrice != null && maxPrice < 500000) {
-        queryParams['maxPrice'] = maxPrice.toString();
-      }
-      if (sortBy != null) {
-        queryParams['sortBy'] = sortBy;
-      }
-
-      final userId = AuthSession.instance.userId;
-      if (userId != null && userId > 0) {
-        queryParams['userId'] = userId.toString();
-      }
-
-      final paged = await ApiService.instance.getPaged<VendorModel>(
-        url: ApiConfig.clientVendors,
-        queryParams: queryParams,
-        fromJsonItem: (json) {
-          final map = json as Map<String, dynamic>;
-          return VendorModel.fromJson(map);
-        },
-        requiresAuth: true,
-      );
-
-      return paged.items;
-    } catch (e) {
-      debugPrint('[ApiAppRepository searchVendors Error] $e');
-      return [];
+    final queryParams = <String, String>{
+      'page': page.toString(),
+      'pageSize': pageSize.toString(),
+    };
+    if (query != null && query.trim().isNotEmpty) {
+      queryParams['keyword'] = query.trim();
     }
+    if (categoryId != null && categoryId != 'all' && categoryId != 'All') {
+      final parsedCatId = int.tryParse(categoryId);
+      if (parsedCatId != null) {
+        queryParams['categoryId'] = parsedCatId.toString();
+      }
+    }
+    if (city != null && city.trim().isNotEmpty && !city.toLowerCase().contains('all')) {
+      queryParams['city'] = city.trim();
+    }
+    if (minPrice != null && minPrice > 0) {
+      queryParams['minPrice'] = minPrice.toString();
+    }
+    if (maxPrice != null && maxPrice < 500000) {
+      queryParams['maxPrice'] = maxPrice.toString();
+    }
+    if (sortBy != null) {
+      queryParams['sortBy'] = sortBy;
+    }
+    final userId = AuthSession.instance.userId;
+    if (userId != null && userId > 0) {
+      queryParams['userId'] = userId.toString();
+    }
+    return ApiService.instance.getPaged<VendorModel>(
+      url: ApiConfig.clientVendors,
+      queryParams: queryParams,
+      fromJsonItem: (json) {
+        final map = json as Map<String, dynamic>;
+        return VendorModel.fromJson(map);
+      },
+      requiresAuth: true,
+    );
+
   }
 
   @override
@@ -351,36 +342,28 @@ class ApiAppRepository implements AppRepository {
   }
 
   @override
-  Future<List<BookingModel>> getBookings() async {
-    try {
-      final paged = await ApiService.instance.getPaged<BookingModel>(
-        url: ApiConfig.clientBookings,
-        fromJsonItem: (json) => BookingModel.fromJson(json as Map<String, dynamic>),
-        requiresAuth: true,
-      );
-
-      return paged.items;
-    } catch (e) {
-      debugPrint('[ApiAppRepository getBookings Error] $e');
-      return [];
-    }
+  Future<PagedResponse<BookingModel>> getBookings({int page = 1, String? status}) async {
+    return ApiService.instance.getPaged<BookingModel>(
+      url: ApiConfig.clientBookings,
+      queryParams: {
+        'page': page.toString(),
+        'pageSize': '20',
+        if (status != null) 'status': status,
+      },
+      fromJsonItem: (json) => BookingModel.fromJson(json as Map<String, dynamic>),
+    );
   }
 
   @override
   Future<BookingModel?> getBookingDetail(int bookingId) async {
-    try {
-      final res = await ApiService.instance.get<BookingModel>(
-        url: ApiConfig.clientBookingDetail(bookingId),
-        fromJsonT: (json) => BookingModel.fromJson(json as Map<String, dynamic>),
-        requiresAuth: true,
-      );
-      if (res.success && res.data != null) {
-        return res.data;
-      }
-    } catch (e) {
-      debugPrint('[ApiAppRepository getBookingDetail Error] $e');
-    }
-    return null;
+    final res = await ApiService.instance.get<BookingModel>(
+      url: ApiConfig.clientBookingDetail(bookingId),
+      fromJsonT: (json) => BookingModel.fromJson(json as Map<String, dynamic>),
+      requiresAuth: true,
+    );
+    if (res.statusCode == 404) return null;
+    if (!res.success || res.data == null) throw StateError('Booking detail unavailable');
+    return res.data;
   }
 
   @override
@@ -584,7 +567,7 @@ class MockAppRepository implements AppRepository {
       List<VendorModel>.of(MockData.trendingVendors);
 
   @override
-  Future<List<VendorModel>> searchVendors({
+  Future<PagedResponse<VendorModel>> searchVendors({
     String? query,
     String? categoryId,
     String? city,
@@ -594,7 +577,7 @@ class MockAppRepository implements AppRepository {
     int page = 1,
     int pageSize = 20,
   }) async {
-    return List<VendorModel>.of(MockData.nearbyVendors);
+    return PagedResponse(items: MockData.nearbyVendors, page: page);
   }
 
   @override
@@ -643,8 +626,8 @@ class MockAppRepository implements AppRepository {
   }
 
   @override
-  Future<List<BookingModel>> getBookings() async {
-    return [
+  Future<PagedResponse<BookingModel>> getBookings({int page = 1, String? status}) async {
+    final items = [
       const BookingModel(
         id: 'b_1',
         vendorId: 'tv_1',
@@ -657,17 +640,18 @@ class MockAppRepository implements AppRepository {
         imageUrl: 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=200&q=80',
       ),
     ];
+    return PagedResponse(page: page, items: items.where((b) => status == null || b.status == status).toList());
   }
 
   @override
   Future<BookingModel?> getBookingDetail(int bookingId) async {
-    final list = await getBookings();
+    final list = (await getBookings()).items;
     return list.first;
   }
 
   @override
   Future<ApiResponse<BookingModel>> cancelBooking(int bookingId, {String? reason}) async {
-    final list = await getBookings();
+    final list = (await getBookings()).items;
     return ApiResponse.ok(list.first.copyWith(status: 'CANCELLED'));
   }
 

@@ -5,6 +5,7 @@ import 'package:sendotp_flutter_sdk/sendotp_flutter_sdk.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/config/api_config.dart';
 import '../../../core/services/auth_service.dart';
+import '../../../core/services/auth_session.dart';
 import '../../../core/state/app_state_scope.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
@@ -168,7 +169,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (res.success) {
         // Refresh app state with user profile
         await AppStateScope.read(context).refreshAfterAuth();
-        _handlePostLoginNavigation(res.data);
+        await _handlePostLoginNavigation(res.data);
       } else {
         _showSnack(res.errors.isNotEmpty
             ? res.errors.first
@@ -183,7 +184,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  void _handlePostLoginNavigation(Map<String, dynamic>? data) {
+  Future<void> _handlePostLoginNavigation(Map<String, dynamic>? data) async {
     if (!mounted) return;
 
     final profile = AppStateScope.read(context).profile;
@@ -220,6 +221,8 @@ class _LoginScreenState extends State<LoginScreen> {
         (route) => false,
       );
     } else {
+      await AuthSession.instance.rememberAfterOnboarding();
+      if (!mounted) return;
       final appState = AppStateScope.read(context);
       if (!appState.hasSelectedLocation) {
         appState.requestFirstLoginLocationPrompt();

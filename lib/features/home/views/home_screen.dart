@@ -1,7 +1,9 @@
 import '../../../core/ui_states/ui_states.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/models/flash_card_model.dart';
 import '../../../core/state/app_state_scope.dart';
+import '../../../core/widgets/add_cards_carousel.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/booking_request_dialog.dart';
@@ -36,7 +38,25 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
     final appState = AppStateScope.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final primaryColor = Theme.of(context).colorScheme.primary;
+    final snackBarTextStyle = AppTypography.description(
+      context,
+      customColor: Theme.of(context).colorScheme.onInverseSurface,
+    );
     final displayVendors = appState.filteredTrendingVendors;
+    final offers = appState.flashCards;
+    final featured = {
+      for (final vendor in [...appState.trendingVendors, ...appState.nearbyVendors])
+        if (vendor.name.isNotEmpty) vendor.id: vendor,
+    };
+    final cards = offers.isNotEmpty
+        ? offers
+        : featured.values.take(6).map((vendor) => FlashCardModel(
+            id: vendor.id,
+            title: vendor.name,
+            subtitle: [vendor.category, vendor.location]
+                .where((text) => text.isNotEmpty).join(' • '),
+            imageUrl: vendor.imageUrl,
+          )).toList();
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
@@ -48,8 +68,11 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
           color: AppColors.accentGold,
           backgroundColor: isDark ? AppColors.darkSurface : Colors.white,
           onRefresh: () async {
-            await appState.refreshHome();
-            await appState.refreshProfile();
+            await Future.wait([
+              appState.refreshHome(),
+              appState.refreshBookings(),
+              appState.refreshProfile(),
+            ]);
           },
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
@@ -89,6 +112,28 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
                   onFilterTap: () => _openFilterSheet(context, appState),
                 ),
               ),
+
+              if (cards.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                AddCardsCarousel(
+                  key: ValueKey((offers.isNotEmpty, cards.length)),
+                  cards: cards,
+                  isVendorShowcase: offers.isEmpty,
+                  onCardTap: (card) {
+                    if (offers.isEmpty) {
+                      final vendor = featured[card.id];
+                      if (vendor == null) return;
+                      Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => VendorDetailScreen(vendor: vendor),
+                      ));
+                    } else if (card.targetCategoryId != null) {
+                      appState.selectHomeCategory(card.targetCategoryId!);
+                    } else {
+                      widget.onNavigateToTab?.call(1);
+                    }
+                  },
+                ),
+              ],
 
               if (appState.categories.isNotEmpty) ...[
                 const SizedBox(height: 18),
@@ -198,7 +243,7 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
                         onTap: () {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('Selected service: ${service.title}', style: AppTypography.description(context)),
+                              content: Text('Selected service: ${service.title}', style: snackBarTextStyle),
                               duration: const Duration(seconds: 1),
                               behavior: SnackBarBehavior.floating,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -339,12 +384,21 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
                           );
                         },
                         onBookNowTap: () async {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Booking requested for ${vendor.name}', style: snackBarTextStyle),
+                              duration: const Duration(seconds: 1),
+                              behavior: SnackBarBehavior.floating,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                          );
+                          return ;
                           if (vendor.hasActiveBooking) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
                                   'A booking request already exists with ${vendor.name} (${vendor.bookingStatus ?? "Pending"}).',
-                                  style: AppTypography.description(context),
+                                  style: snackBarTextStyle,
                                 ),
                                 duration: const Duration(seconds: 2),
                                 behavior: SnackBarBehavior.floating,
@@ -353,11 +407,12 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
                             );
                             return;
                           }
+                          //return ;
                           final booked = await showBookingRequestDialog(context, vendor);
                           if (!context.mounted || !booked) return;
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('Booking requested for ${vendor.name}', style: AppTypography.description(context)),
+                              content: Text('Booking requested for ${vendor.name}', style: snackBarTextStyle),
                               duration: const Duration(seconds: 1),
                               behavior: SnackBarBehavior.floating,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

@@ -1,3 +1,4 @@
+import '../../../core/widgets/paged_scroll_view.dart';
 import '../../../core/ui_states/ui_states.dart';
 import 'package:flutter/material.dart';
 
@@ -21,9 +22,10 @@ class BookingsScreen extends StatefulWidget {
   State<BookingsScreen> createState() => _BookingsScreenState();
 }
 
-class _BookingsScreenState extends State<BookingsScreen> with AutomaticKeepAliveClientMixin {
+class _BookingsScreenState extends State<BookingsScreen>
+    with AutomaticKeepAliveClientMixin {
   bool _showCalendar = false;
-  String _selectedStatusFilter = 'ALL';
+  String get _selectedStatusFilter => AppStateScope.read(context).bookingStatus;
 
   @override
   bool get wantKeepAlive => true;
@@ -33,12 +35,8 @@ class _BookingsScreenState extends State<BookingsScreen> with AutomaticKeepAlive
     super.build(context);
     final appState = AppStateScope.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final allBookings = appState.bookings;
-
-    final filteredBookings = allBookings.where((b) {
-      if (_selectedStatusFilter == 'ALL') return true;
-      return b.status == _selectedStatusFilter;
-    }).toList();
+    final feed = appState.bookingFeed;
+    final filteredBookings = feed.items;
 
     final now = DateTime.now();
     final bookedDates = {
@@ -52,16 +50,20 @@ class _BookingsScreenState extends State<BookingsScreen> with AutomaticKeepAlive
     };
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
+      backgroundColor:
+          isDark ? AppColors.darkBackground : AppColors.lightBackground,
       appBar: AppBar(
-        title: Text('My Bookings & Requests', style: AppTypography.heading(context)),
+        title: Text('My Bookings & Requests',
+            style: AppTypography.heading(context)),
         centerTitle: false,
         backgroundColor: Colors.transparent,
         actions: [
           IconButton(
             tooltip: _showCalendar ? 'Hide Calendar' : 'Show Vendor Calendar',
             icon: Icon(
-              _showCalendar ? Icons.view_list_rounded : Icons.calendar_month_rounded,
+              _showCalendar
+                  ? Icons.view_list_rounded
+                  : Icons.calendar_month_rounded,
               color: AppColors.accentGold,
             ),
             onPressed: () {
@@ -73,126 +75,130 @@ class _BookingsScreenState extends State<BookingsScreen> with AutomaticKeepAlive
         ],
       ),
       body: SafeArea(
-        child: RefreshIndicator(
-          color: AppColors.accentGold,
-          backgroundColor: isDark ? AppColors.darkSurface : Colors.white,
-          onRefresh: () => appState.refreshBookings(),
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-            child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Vendor Calendar Highlight View (Toggleable)
-              if (_showCalendar) ...[
-                Text(
-                  'Vendor Availability Calendar',
-                  style: TextStyle(
-                    fontFamily: 'Outfit',
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Dates highlighted in burgundy or red are blocked by vendors or already booked.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                BookingCalendarWidget(
-                  initialDate: now,
-                  bookedDates: bookedDates,
-                  blockedDates: blockedDates,
-                  onDateSelected: (date) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Inspecting vendor availability for: ${date.day}/${date.month}/${date.year}'),
-                        duration: const Duration(seconds: 1),
+        child: PagedScrollView(
+          key: ValueKey(_selectedStatusFilter),
+          feed: feed,
+          onRefresh: appState.refreshBookings,
+          slivers: [
+            SliverToBoxAdapter(
+                child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Vendor Calendar Highlight View (Toggleable)
+                  if (_showCalendar) ...[
+                    Text(
+                      'Vendor Availability Calendar',
+                      style: TextStyle(
+                        fontFamily: 'Outfit',
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: isDark
+                            ? AppColors.darkTextPrimary
+                            : AppColors.lightTextPrimary,
                       ),
-                    );
-                  },
-                ),
-                const SizedBox(height: 20),
-              ],
-
-              // Filter Tabs Row
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
-                child: Row(
-                  children: [
-                    _buildFilterChip('ALL', 'All Requests', isDark),
-                    const SizedBox(width: 8),
-                    _buildFilterChip('REQUESTED', 'Requested', isDark),
-                    const SizedBox(width: 8),
-                    _buildFilterChip('CONFIRMED', 'Confirmed', isDark),
-                    const SizedBox(width: 8),
-                    _buildFilterChip('COMPLETED', 'Completed', isDark),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Dates highlighted in burgundy or red are blocked by vendors or already booked.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.lightTextSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    BookingCalendarWidget(
+                      initialDate: now,
+                      bookedDates: bookedDates,
+                      blockedDates: blockedDates,
+                      onDateSelected: (date) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                                'Inspecting vendor availability for: ${date.day}/${date.month}/${date.year}'),
+                            duration: const Duration(seconds: 1),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 20),
                   ],
-                ),
-              ),
-              const SizedBox(height: 16),
 
-              // Bookings List
-              if (appState.isLoadingBookings)
-                SkeletonLoaderCard.bookingList(count: 3)
-              else if (appState.bookingsError != null)
-                ErrorStateWidget(
-                  customMessage: appState.bookingsError,
-                  onRetry: () => appState.refreshBookings(),
-                )
-              else if (filteredBookings.isEmpty)
-                _selectedStatusFilter == 'ALL'
-                    ? EmptyStateWidget.noBookings(
-                        onExploreVendors: () {
-                          widget.onNavigateToTab?.call(1);
-                        },
-                      )
-                    : EmptyStateWidget(
-                        title: 'No $_selectedStatusFilter Bookings',
-                        description:
-                            'You currently have no bookings under "$_selectedStatusFilter". Check "All Requests" to see your other celebrations.',
-                        icon: Icons.event_busy_rounded,
-                        primaryActionLabel: 'View All Requests',
-                        onPrimaryAction: () {
-                          setState(() => _selectedStatusFilter = 'ALL');
-                        },
-                      )
-              else
-                ListView.separated(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: filteredBookings.length,
-                  separatorBuilder: (context, index) => const SizedBox(height: 14),
-                  itemBuilder: (context, index) {
-                    final booking = filteredBookings[index];
-                    return _BookingCard(booking: booking);
-                  },
-                ),
-            ],
-          ),
+                  // Filter Tabs Row
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    physics: const BouncingScrollPhysics(),
+                    child: Row(
+                      children: [
+                        _buildFilterChip('ALL', 'All Requests', isDark),
+                        const SizedBox(width: 8),
+                        _buildFilterChip('PENDING', 'Requested', isDark),
+                        const SizedBox(width: 8),
+                        _buildFilterChip('CONFIRMED', 'Confirmed', isDark),
+                        const SizedBox(width: 8),
+                        _buildFilterChip('COMPLETED', 'Completed', isDark),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Bookings List
+                  if (feed.page == 0 && feed.loading)
+                    SkeletonLoaderCard.bookingList(count: 3)
+                  else if (feed.page == 0 && feed.error != null)
+                    ErrorStateWidget(
+                      customMessage: feed.error,
+                      onRetry: appState.refreshBookings,
+                    )
+                  else if (filteredBookings.isEmpty && !feed.hasMore)
+                    _selectedStatusFilter == 'ALL'
+                        ? EmptyStateWidget.noBookings(
+                            onExploreVendors: () {
+                              widget.onNavigateToTab?.call(1);
+                            },
+                          )
+                        : EmptyStateWidget(
+                            title: 'No $_selectedStatusFilter Bookings',
+                            description:
+                                'You currently have no bookings under "$_selectedStatusFilter". Check "All Requests" to see your other celebrations.',
+                            icon: Icons.event_busy_rounded,
+                            primaryActionLabel: 'View All Requests',
+                            onPrimaryAction: () {
+                              appState.selectBookingStatus('ALL');
+                            },
+                          ),
+                ],
+              ),
+            )),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
+              sliver: SliverList.separated(
+                itemCount: filteredBookings.length,
+                separatorBuilder: (_, index) => const SizedBox(height: 14),
+                itemBuilder: (_, index) =>
+                    _BookingCard(booking: filteredBookings[index]),
+              ),
+            ),
+          ],
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 
   Widget _buildFilterChip(String statusKey, String label, bool isDark) {
     final isSelected = _selectedStatusFilter == statusKey;
     final activeBg = isDark ? AppColors.accentGold : AppColors.primaryBurgundy;
     final activeText = isDark ? Colors.black : Colors.white;
     final inactiveBg = isDark ? AppColors.darkSurface : AppColors.lightSurface;
-    final inactiveText = isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+    final inactiveText =
+        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
 
     return InkWell(
       onTap: () {
-        setState(() {
-          _selectedStatusFilter = statusKey;
-        });
+        AppStateScope.read(context).selectBookingStatus(statusKey);
       },
       borderRadius: BorderRadius.circular(20),
       child: Container(
@@ -201,7 +207,9 @@ class _BookingsScreenState extends State<BookingsScreen> with AutomaticKeepAlive
           color: isSelected ? activeBg : inactiveBg,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? activeBg : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
+            color: isSelected
+                ? activeBg
+                : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
           ),
         ),
         child: Text(
@@ -229,7 +237,8 @@ class _BookingCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? AppColors.darkSurface : AppColors.lightSurface;
     final borderColor = isDark ? AppColors.darkBorder : AppColors.lightDivider;
-    final isConfirmed = booking.status == 'CONFIRMED' || booking.status == 'VENDOR ACCEPTED';
+    final isConfirmed =
+        booking.status == 'CONFIRMED' || booking.status == 'VENDOR ACCEPTED';
     final statusColor = isConfirmed ? AppColors.success : AppColors.warning;
 
     return InkWell(
@@ -271,7 +280,8 @@ class _BookingCard extends StatelessWidget {
                       width: 64,
                       height: 64,
                       color: AppColors.primaryBurgundy.withValues(alpha: 0.2),
-                      child: const Icon(Icons.storefront_rounded, color: AppColors.accentGold),
+                      child: const Icon(Icons.storefront_rounded,
+                          color: AppColors.accentGold),
                     ),
                   ),
                 ),
@@ -280,24 +290,28 @@ class _BookingCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(booking.title, style: AppTypography.subtitle(context)),
+                      Text(booking.title,
+                          style: AppTypography.subtitle(context)),
                       const SizedBox(height: 4),
                       Text(
                         'Date: ${booking.dateLabel} • ${booking.location}',
-                        style: AppTypography.description(context, isSecondary: true),
+                        style: AppTypography.description(context,
+                            isSecondary: true),
                       ),
                       const SizedBox(height: 6),
                       Row(
                         children: [
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
                               color: statusColor.withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
                               booking.status.replaceAll('_', ' '),
-                              style: AppTypography.description(context).copyWith(
+                              style:
+                                  AppTypography.description(context).copyWith(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,
                                 color: statusColor,
@@ -310,7 +324,9 @@ class _BookingCard extends StatelessWidget {
                               booking.amount,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: AppTypography.description(context, customColor: AppColors.accentGold).copyWith(
+                              style: AppTypography.description(context,
+                                      customColor: AppColors.accentGold)
+                                  .copyWith(
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -320,7 +336,8 @@ class _BookingCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right_rounded, color: AppColors.accentGold),
+                const Icon(Icons.chevron_right_rounded,
+                    color: AppColors.accentGold),
               ],
             ),
             if (isConfirmed) ...[

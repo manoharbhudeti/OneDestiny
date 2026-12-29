@@ -8,11 +8,13 @@ class AddCardsCarousel extends StatefulWidget {
   final List<FlashCardModel> cards;
   final ValueChanged<FlashCardModel>? onCardTap;
   final Duration autoScrollInterval;
+  final bool isVendorShowcase;
 
   const AddCardsCarousel({
     super.key,
     required this.cards,
     this.onCardTap,
+    this.isVendorShowcase = false,
     this.autoScrollInterval = const Duration(milliseconds: 1800),
   });
 
@@ -31,7 +33,7 @@ class _AddCardsCarouselState extends State<AddCardsCarousel> {
   @override
   void initState() {
     super.initState();
-    final initialPage = widget.cards.isNotEmpty
+    final initialPage = widget.cards.length > 1
         ? (widget.cards.length * (_virtualMultiplier ~/ 2))
         : 0;
     _currentIndex = widget.cards.isNotEmpty ? initialPage % widget.cards.length : 0;
@@ -89,20 +91,22 @@ class _AddCardsCarouselState extends State<AddCardsCarousel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Section Header: "Add Cards"
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
             children: [
               Text(
-                'Add Cards',
+                'Flash Cards',
                 style: AppTypography.subtitle(context).copyWith(
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
                 ),
               ),
               Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
                     Icons.auto_awesome_rounded,
@@ -111,7 +115,7 @@ class _AddCardsCarouselState extends State<AddCardsCarousel> {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    'Exclusive Deals',
+                    widget.isVendorShowcase ? 'Featured Vendors' : 'Exclusive Deals',
                     style: AppTypography.description(
                       context,
                       customColor: AppColors.accentGold,
@@ -137,6 +141,7 @@ class _AddCardsCarouselState extends State<AddCardsCarousel> {
             height: 185,
             child: PageView.builder(
               controller: _pageController,
+              itemCount: widget.cards.length == 1 ? 1 : null,
               physics: const BouncingScrollPhysics(),
               onPageChanged: (pageIndex) {
                 setState(() {
@@ -218,7 +223,9 @@ class _SingleLargeAddCardItem extends StatelessWidget {
               children: [
                 // Background Image
                 Positioned.fill(
-                  child: Image.network(
+                  child: card.imageUrl.isEmpty
+                      ? const ColoredBox(color: AppColors.primaryBurgundy)
+                      : Image.network(
                     card.imageUrl,
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) => Container(

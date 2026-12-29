@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/services/auth_session.dart';
 import '../../../core/state/app_state_scope.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
@@ -77,6 +78,8 @@ class _UserOnboardingScreenState extends State<UserOnboardingScreen> {
       setState(() => _loading = false);
 
       if (res.success) {
+        await AuthSession.instance.rememberAfterOnboarding();
+        if (!mounted) return;
         final appState = AppStateScope.read(context);
         if (!appState.hasSelectedLocation) {
           appState.requestFirstLoginLocationPrompt();

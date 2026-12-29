@@ -23,7 +23,7 @@ class VendorDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
-    final currentVendor = appState.vendorById(vendor.id) ?? vendor;
+    final currentVendor = appState.vendorById(vendor.id) ?? appState.withBookingStatus(vendor);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final primaryColor = Theme.of(context).colorScheme.primary;
     final surfaceColor = isDark ? AppColors.darkCardBg : AppColors.warmIvory;
@@ -225,7 +225,7 @@ class VendorDetailScreen extends StatelessWidget {
                 final activeBooking = appState.getActiveBookingForVendor(currentVendor.id);
                 final status = currentVendor.bookingStatus ?? activeBooking?.status;
                 final isConfirmed = status?.toUpperCase() == 'CONFIRMED';
-                final isRequested = status?.toUpperCase() == 'Pending';
+                final isRequested = status?.toUpperCase() == 'PENDING';
 
                 return Expanded(
                   child: ElevatedButton.icon(

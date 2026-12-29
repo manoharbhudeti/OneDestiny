@@ -112,6 +112,7 @@ class VendorModel {
     String? bookingStatus,
     int? bookingId,
     bool? hasActiveBooking,
+    bool clearBooking = false,
   }) {
     return VendorModel(
       id: id ?? this.id,
@@ -125,9 +126,9 @@ class VendorModel {
       isFavorite: isFavorite ?? this.isFavorite,
       availableDays: availableDays ?? this.availableDays,
       blockedDates: blockedDates ?? this.blockedDates,
-      bookingStatus: bookingStatus ?? this.bookingStatus,
-      bookingId: bookingId ?? this.bookingId,
-      hasActiveBooking: hasActiveBooking ?? this.hasActiveBooking,
+      bookingStatus: clearBooking ? null : bookingStatus ?? this.bookingStatus,
+      bookingId: clearBooking ? null : bookingId ?? this.bookingId,
+      hasActiveBooking: clearBooking ? false : hasActiveBooking ?? this.hasActiveBooking,
     );
   }
 
