@@ -7,6 +7,8 @@ class CustomSearchBar extends StatefulWidget {
   final FocusNode? focusNode;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
+  final VoidCallback? onTap;
+  final bool readOnly;
   final TextInputAction textInputAction;
   final VoidCallback? onFilterTap;
   final bool isFilterActive;
@@ -17,6 +19,8 @@ class CustomSearchBar extends StatefulWidget {
     this.focusNode,
     this.onChanged,
     this.onSubmitted,
+    this.onTap,
+    this.readOnly = false,
     this.textInputAction = TextInputAction.search,
     this.onFilterTap,
     this.isFilterActive = false,
@@ -115,6 +119,8 @@ class _CustomSearchBarState extends State<CustomSearchBar> {
             child: TextField(
               focusNode: _effectiveFocusNode,
               controller: widget.controller,
+              readOnly: widget.readOnly || widget.onTap != null,
+              onTap: widget.onTap,
               textInputAction: widget.textInputAction,
               onChanged: widget.onChanged,
               onSubmitted: (value) {

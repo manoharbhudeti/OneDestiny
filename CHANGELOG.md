@@ -1,5 +1,46 @@
 # CHANGELOG
 
+## 2026-12-29
+
+### Added
+- Created dedicated blurred Search Overlay UI in `lib/features/search/views/search_overlay_screen.dart` (`SearchOverlayScreen` / `_SearchResultRowCard`) featuring:
+  - Progressive frosted-glass background blur (`BackdropFilter` sigma animated `0.001 → 14.0` over `320ms` entry / `240ms` exit with `Curves.easeOutCubic` / `Curves.easeInCubic`) and smooth slide+fade content transition.
+  - Circular back button, pill-shaped auto-focused search field (`autofocus: true`, `textInputAction: TextInputAction.search`), dynamic clear button, and filter bottom-sheet button.
+  - Category filter chips, result count and active sort status header (`Flexible` overflow-safe), and horizontal vendor cards with image/category-icon fallback, Indian-formatted starting price, and direct `VendorDetailScreen` navigation.
+  - Full Light Mode and Dark Mode support with `resizeToAvoidBottomInset: false` and keyboard dismiss on `Done`/`Search`/`Enter` or scroll drag while preserving active filters and query on close.
+- Added theme-aware location confirmation helper `showLocationUpdatedSnackBar` in `lib/core/widgets/location_feedback.dart`:
+  - Uses a `Builder` inside `SnackBar.content` so theme switches update active SnackBar styling immediately.
+  - **Dark Mode**: Black background, gold (`AppColors.accentGold`) border, and gold text.
+  - **Light Mode**: Preserves existing burgundy (`AppColors.darkPrimaryBurgundy`) background and white text.
+- Added unit and widget regression test suites:
+  - `test/search_overlay_back_policy_location_test.dart`: Blurred Search Overlay, Android system Back behavior, Help & Policies return focus/crash guard, and Dark/Light location confirmation SnackBar live theme switching.
+  - `test/api_service_auth_401_test.dart`: Unauthenticated `HTTP 401` server error parsing vs authenticated `HTTP 401` session refresh failure handling.
+
+### Changed
+- `lib/core/widgets/custom_search_bar.dart`: Added `onTap` and `readOnly` support plus `textInputAction: TextInputAction.search` and blur-on-submit handlers (`onSubmitted` / `onEditingComplete`).
+- `lib/features/home/views/home_screen.dart` & `lib/features/explore/views/explore_screen.dart`: Wired search bar taps to `SearchOverlayScreen.show(...)` while syncing active queries and preserving existing filters.
+- `lib/features/main/views/main_navigation_screen.dart`:
+  - Wrapped root `Scaffold` in `PopScope(canPop: _currentIndex == 0)` so Android Back closes open modals/overlays/dialogs first, navigates secondary tabs (`Explore`, `Bookings`, `Profile`) back to Home (`index: 0`), and exits cleanly only from Home.
+  - Cleared `FocusManager.instance.primaryFocus?.unfocus()` on tab taps and `PageView` page changes so offscreen `AutomaticKeepAliveClientMixin` inputs cannot retain focus.
+- `lib/features/profile/views/profile_screen.dart`: Refactored Edit Profile modal into stateful `_EditProfileModalSheet` with controller `dispose()`, cleared focus before/after pushing sub-screens (`HelpPoliciesScreen`), and switched location confirmation toast to `showLocationUpdatedSnackBar`.
+- `lib/core/widgets/location_picker_sheet.dart`: Switched manual GPS update confirmation banner to `showLocationUpdatedSnackBar`.
+
+### Fixed
+- **Login 401 Error Handling (`lib/core/services/api_service.dart`)**: Passed `requiresAuth` into `ApiService._handleResponse` across `get`, `post`, `put`, `patch`, and `delete`, restricting `"Could not refresh your session. Please try again."` strictly to authenticated requests (`requiresAuth: true`) so unauthenticated `401` responses (e.g., `POST /api/auth/login` with invalid credentials) surface the server's error message (`Invalid email or password.`) or `"Invalid credentials. Please try again."` on empty body. Added `@visibleForTesting ApiService.withClient`.
+- **Policy Page Return Keyboard Popup & Crash (`lib/features/help_policies/views/help_policies_screen.dart`)**: Added `PopScope` and post-frame focus cleanup on route exit, added empty `policySections` guard in `_buildDisputeHandlingTab`, wrapped `launchUrl` calls in `try/catch`, and wrapped horizontal header titles in `_buildCancellationPolicyTab` and `_buildDisputeHandlingTab` with `Expanded` to eliminate a `285px` mobile `Row` overflow.
+
+### Verified
+- `flutter analyze --no-pub` on modified/added files: 0 issues found.
+- `flutter test --no-pub`: **86/86 tests passed**.
+- `flutter build web --release --no-pub`: Built `build\web` (`48.6s`) and confirmed `GET http://localhost:3000/` returned `HTTP 200`.
+
+## 2026-12-28
+
+### Changed
+- **Login Auto-Location & Header Sync (`a778216`)**: Added non-blocking `AppState.detectCurrentLocationOnLogin()` and `inFlightLoginLocationFuture` across `LoginScreen`, `OtpVerificationScreen`, `UserOnboardingScreen`, `MainNavigationScreen`, and `LocationPickerBottomSheet` so GPS location fetches during login, updates the header immediately on resolution, and auto-closes the location loader popup when fetched (or stays open for manual selection if unavailable).
+- **Fixed Home Header & Search Keyboard Layout (`a778216`)**: Moved `LuxuryHeader` above `Expanded(RefreshIndicator(...))` in `HomeScreen` so pull-to-refresh only scrolls/refreshes body content, set `resizeToAvoidBottomInset: false` on navigation/search scaffolds, aligned empty search states cleanly (`centered: false`), and fixed a `13px` mobile `Row` overflow in `SkeletonLoaderCard.vendorGrid`.
+- **DB-Only Customer Data & UI Updates (`c87c452`)**: Removed stock Unsplash URLs and simulated GPS/mock fallbacks from runtime customer models (`UserProfileModel`, `BookingModel`, `ChatConversationModel`, `VendorModel`, `VendorFullProfile`), `ApiAppRepository`, `AppState`, `LocationService`, `LuxuryHeader`, `LocationPickerBottomSheet`, and `main.dart`; added `test/no_static_customer_data_test.dart` and `test/first_login_location_test.dart`.
+
 ## 2026-11-05
 
 ### Changed

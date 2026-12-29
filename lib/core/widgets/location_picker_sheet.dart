@@ -1,3 +1,4 @@
+import 'location_feedback.dart';
 import 'tile_surface.dart';
 import 'package:flutter/material.dart';
 import '../services/location_backend_service.dart';
@@ -122,30 +123,17 @@ class _LocationPickerBottomSheetState extends State<LocationPickerBottomSheet> {
 
         final shouldClose = closeOnSuccess || widget.autoDetectCurrentLocation;
         if (shouldClose) {
-          if (Navigator.of(context).canPop()) {
-            Navigator.of(context).pop();
+          if (!widget.autoDetectCurrentLocation) {
+            showLocationUpdatedSnackBar(
+              context,
+              icon: Icons.my_location_rounded,
+              message:
+                  'GPS Location Updated: ${result.latitude.toStringAsFixed(4)}°, ${result.longitude.toStringAsFixed(4)}°',
+            );
           }
 
-          if (!widget.autoDetectCurrentLocation) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                backgroundColor: AppColors.darkPrimaryBurgundy,
-                behavior: SnackBarBehavior.floating,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                content: Row(
-                  children: [
-                    const Icon(Icons.my_location_rounded, color: AppColors.accentGold, size: 20),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'GPS Location Updated: ${result.latitude.toStringAsFixed(4)}°, ${result.longitude.toStringAsFixed(4)}°',
-                        style: const TextStyle(color: Colors.white, fontSize: 13),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
+          if (Navigator.of(context).canPop()) {
+            Navigator.of(context).pop();
           }
         }
       } else {

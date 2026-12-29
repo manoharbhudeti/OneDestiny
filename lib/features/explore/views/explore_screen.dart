@@ -8,6 +8,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/custom_search_bar.dart';
 import '../../../core/widgets/vendor_card.dart';
 import '../../../core/widgets/vendor_filter_bottom_sheet.dart';
+import '../../search/views/search_overlay_screen.dart';
 import '../../vendor_detail/views/vendor_detail_screen.dart';
 
 class ExploreScreen extends StatefulWidget {
@@ -47,6 +48,9 @@ class _ExploreScreenState extends State<ExploreScreen>
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final primaryColor = Theme.of(context).colorScheme.primary;
     final feed = appState.exploreFeed;
+    if (_search.text != appState.exploreSearchQuery) {
+      _search.text = appState.exploreSearchQuery;
+    }
     final filteredVendors = appState.filteredExploreVendors;
     final categories = [
       'All',
@@ -73,6 +77,10 @@ class _ExploreScreenState extends State<ExploreScreen>
               const SizedBox(height: 10),
               CustomSearchBar(
                 controller: _search,
+                onTap: () => SearchOverlayScreen.show(
+                  context,
+                  mode: SearchOverlayMode.explore,
+                ),
                 onChanged: appState.updateExploreSearch,
                 isFilterActive: appState.isExploreFilterActive,
                 onFilterTap: () => _openFilterSheet(context, appState),

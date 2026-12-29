@@ -12,6 +12,7 @@ import '../../../core/widgets/luxury_header.dart';
 import '../../../core/widgets/popular_service_card.dart';
 import '../../../core/widgets/trending_vendor_card.dart';
 import '../../../core/widgets/vendor_filter_bottom_sheet.dart';
+import '../../search/views/search_overlay_screen.dart';
 import '../../vendor_detail/views/vendor_detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -57,6 +58,9 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
       customColor: Theme.of(context).colorScheme.onInverseSurface,
     );
     final displayVendors = appState.filteredTrendingVendors;
+    if (_searchController.text != appState.homeSearchQuery) {
+      _searchController.text = appState.homeSearchQuery;
+    }
     final isSearchOrFilterActive =
         appState.homeSearchQuery.trim().isNotEmpty || appState.isHomeFilterActive;
     final offers = appState.flashCards;
@@ -130,6 +134,10 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         child: CustomSearchBar(
                           controller: _searchController,
+                          onTap: () => SearchOverlayScreen.show(
+                            context,
+                            mode: SearchOverlayMode.home,
+                          ),
                           onChanged: appState.updateHomeSearch,
                           isFilterActive: appState.isHomeFilterActive,
                           onFilterTap: () => _openFilterSheet(context, appState),

@@ -25,29 +25,35 @@ class _HelpPoliciesScreenState extends State<HelpPoliciesScreen> with SingleTick
 
   Future<void> _makePhoneCall() async {
     final Uri url = Uri.parse('tel:$_phoneNumber');
-    if (await canLaunchUrl(url)) {
-      await launchUrl(url);
-    } else {
-      _showToast('Could not launch phone dialer for $_formattedPhone');
-    }
+    try {
+      if (await canLaunchUrl(url)) {
+        await launchUrl(url);
+        return;
+      }
+    } catch (_) {}
+    _showToast('Could not launch phone dialer for $_formattedPhone');
   }
 
   Future<void> _openWhatsApp() async {
     final Uri url = Uri.parse('https://wa.me/91$_phoneNumber?text=Hello%20OneDestiny%20Support!%20I%20need%20assistance.');
-    if (await canLaunchUrl(url)) {
-      await launchUrl(url, mode: LaunchMode.externalApplication);
-    } else {
-      _showToast('Could not open WhatsApp for $_formattedPhone');
-    }
+    try {
+      if (await canLaunchUrl(url)) {
+        await launchUrl(url, mode: LaunchMode.externalApplication);
+        return;
+      }
+    } catch (_) {}
+    _showToast('Could not open WhatsApp for $_formattedPhone');
   }
 
   Future<void> _sendEmail() async {
     final Uri url = Uri.parse('mailto:$_supportEmail?subject=OneDestiny%20Support%20Inquiry');
-    if (await canLaunchUrl(url)) {
-      await launchUrl(url);
-    } else {
-      _showToast('Could not open mail app for $_supportEmail');
-    }
+    try {
+      if (await canLaunchUrl(url)) {
+        await launchUrl(url);
+        return;
+      }
+    } catch (_) {}
+    _showToast('Could not open mail app for $_supportEmail');
   }
 
   void _showToast(String message) {
@@ -62,9 +68,17 @@ class _HelpPoliciesScreenState extends State<HelpPoliciesScreen> with SingleTick
     );
   }
 
+  void _clearFocusAfterPop() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      FocusManager.instance.primaryFocus?.unfocus();
+    });
+  }
+
   @override
   void initState() {
     super.initState();
+    FocusManager.instance.primaryFocus?.unfocus();
     _tabController = TabController(
       length: 4,
       vsync: this,
@@ -75,6 +89,7 @@ class _HelpPoliciesScreenState extends State<HelpPoliciesScreen> with SingleTick
   @override
   void dispose() {
     _tabController.dispose();
+    _clearFocusAfterPop();
     super.dispose();
   }
 
@@ -83,12 +98,24 @@ class _HelpPoliciesScreenState extends State<HelpPoliciesScreen> with SingleTick
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final primaryColor = Theme.of(context).colorScheme.primary;
 
-    return Scaffold(
+    return PopScope(
+      canPop: true,
+      onPopInvokedWithResult: (didPop, result) {
+        _clearFocusAfterPop();
+      },
+      child: Scaffold(
       backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
       appBar: AppBar(
         title: Text('Help & Policies', style: AppTypography.heading(context)),
         backgroundColor: Colors.transparent,
         elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () {
+            _clearFocusAfterPop();
+            Navigator.of(context).maybePop();
+          },
+        ),
         bottom: TabBar(
           controller: _tabController,
           isScrollable: true,
@@ -119,6 +146,7 @@ class _HelpPoliciesScreenState extends State<HelpPoliciesScreen> with SingleTick
                     _buildTermsAndPrivacyTab(context),
                   ],
                 ),
+      ),
     );
   }
 
@@ -354,9 +382,11 @@ class _HelpPoliciesScreenState extends State<HelpPoliciesScreen> with SingleTick
                 children: [
                   const Icon(Icons.shield_outlined, color: AppColors.accentGold, size: 22),
                   const SizedBox(width: 10),
-                  Text(
-                    'Vendor Refund & Cancellation Policy',
-                    style: AppTypography.subtitle(context).copyWith(fontSize: 16, fontWeight: FontWeight.bold),
+                  Expanded(
+                    child: Text(
+                      'Vendor Refund & Cancellation Policy',
+                      style: AppTypography.subtitle(context).copyWith(fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
                   ),
                 ],
               ),
@@ -433,6 +463,9 @@ class _HelpPoliciesScreenState extends State<HelpPoliciesScreen> with SingleTick
     final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
     final appState = AppStateScope.of(context);
     final policySections = appState.policySections;
+    if (policySections.isEmpty) {
+      return _buildEmptyState(context);
+    }
     final disputeSection = policySections.firstWhere(
       (s) => s.title.contains('Dispute'),
       orElse: () => policySections.first,
@@ -456,9 +489,11 @@ class _HelpPoliciesScreenState extends State<HelpPoliciesScreen> with SingleTick
                 children: [
                   const Icon(Icons.gavel_rounded, color: AppColors.accentGold, size: 22),
                   const SizedBox(width: 10),
-                  Text(
-                    disputeSection.title,
-                    style: AppTypography.subtitle(context).copyWith(fontSize: 16, fontWeight: FontWeight.bold),
+                  Expanded(
+                    child: Text(
+                      disputeSection.title,
+                      style: AppTypography.subtitle(context).copyWith(fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
                   ),
                 ],
               ),

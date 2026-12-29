@@ -12,6 +12,7 @@ import 'package:one_destiny_customer_app/core/widgets/custom_search_bar.dart';
 import 'package:one_destiny_customer_app/core/widgets/luxury_header.dart';
 import 'package:one_destiny_customer_app/features/explore/views/explore_screen.dart';
 import 'package:one_destiny_customer_app/features/home/views/home_screen.dart';
+import 'package:one_destiny_customer_app/features/search/views/search_overlay_screen.dart';
 
 class _FilteringMockAppRepository extends MockAppRepository {
   @override
@@ -178,24 +179,10 @@ void main() {
     final searchBarTopBefore = tester.getTopLeft(find.byType(CustomSearchBar)).dy;
     final vendorsHeaderTopWithFilter = tester.getTopLeft(find.text('Top Vendors')).dy;
 
-    // Simulate tapping search and soft keyboard opening (300px)
-    final textFieldFinder = find.descendant(
-      of: find.byType(CustomSearchBar),
-      matching: find.byType(TextField),
-    );
-    await tester.tap(textFieldFinder);
-    await tester.pump();
+    // Simulate soft keyboard inset (300px) and verify HomeScreen layout remains stable
     await tester.pumpWidget(buildWithKeyboard(300));
     await tester.pumpAndSettle();
 
-    // Type query dynamically while keeping filters active
-    await tester.enterText(textFieldFinder, 'Studio');
-    await tester.pumpAndSettle();
-
-    final EditableText editable = tester.widget<EditableText>(
-      find.descendant(of: textFieldFinder, matching: find.byType(EditableText)),
-    );
-    expect(editable.focusNode.hasFocus, isTrue);
     expect(state.isHomeFilterActive, isTrue);
     expect(state.homeMinPrice, 10000);
     expect(state.homeSortBy, 'price_low_high');
@@ -208,12 +195,28 @@ void main() {
     // And results sit in the upper region well above a 300px keyboard (bottom > 544)
     expect(vendorsHeaderTopWithKeyboard, lessThan(260));
 
-    // Press Search/Done action on mobile keyboard -> blurs & closes keyboard
+    // Tap search bar to open blurred Search Overlay and type while preserving filters
+    await tester.tap(find.byType(CustomSearchBar));
+    await tester.pumpAndSettle();
+
+    final overlayTextField = find.byType(TextField).last;
+    await tester.enterText(overlayTextField, 'Studio');
+    await tester.pumpAndSettle();
+
+    final EditableText editable = tester.widget<EditableText>(
+      find.descendant(of: overlayTextField, matching: find.byType(EditableText)),
+    );
+    expect(editable.focusNode.hasFocus, isTrue);
+    expect(state.isHomeFilterActive, isTrue);
+
+    // Press Search action on mobile keyboard -> blurs & closes keyboard
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
     expect(editable.focusNode.hasFocus, isFalse);
 
-    // Simulate keyboard closing; results stay visible and aligned
+    // Close Search Overlay back to HomeScreen; results & filters remain intact
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await tester.pumpAndSettle();
     await tester.pumpWidget(buildWithKeyboard(0));
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(find.text('Top Vendors')).dy, equals(vendorsHeaderTopWithKeyboard));
@@ -253,27 +256,30 @@ void main() {
     await tester.pumpAndSettle();
 
     final searchBarTopInitial = tester.getTopLeft(find.byType(CustomSearchBar)).dy;
-    final textFieldFinder = find.descendant(
-      of: find.byType(CustomSearchBar),
-      matching: find.byType(TextField),
-    );
-
-    await tester.tap(textFieldFinder);
     await tester.pumpWidget(buildExplore(300));
-    await tester.pump();
-    await tester.enterText(textFieldFinder, 'no_such_vendor_xyz');
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.byType(CustomSearchBar)).dy, equals(searchBarTopInitial));
+
+    // Open Search Overlay from ExploreScreen
+    await tester.tap(find.byType(CustomSearchBar));
+    await tester.pumpAndSettle();
+
+    final overlayTextField = find.byType(TextField).last;
+    await tester.enterText(overlayTextField, 'no_such_vendor_xyz');
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
 
     final EditableText editable = tester.widget<EditableText>(
-      find.descendant(of: textFieldFinder, matching: find.byType(EditableText)),
+      find.descendant(of: overlayTextField, matching: find.byType(EditableText)),
     );
     expect(editable.focusNode.hasFocus, isTrue);
     expect(state.isExploreFilterActive, isTrue);
-    expect(tester.getTopLeft(find.byType(CustomSearchBar)).dy, equals(searchBarTopInitial));
 
     // Even when empty search results show with 300px keyboard, widget is top-aligned cleanly
-    final noResultsFinder = find.text('No Vendors Found');
+    final noResultsFinder = find.descendant(
+      of: find.byType(SearchOverlayScreen),
+      matching: find.text('No Vendors Found'),
+    );
     expect(noResultsFinder, findsOneWidget);
     expect(tester.getTopLeft(noResultsFinder).dy, lessThan(420));
 
@@ -281,5 +287,11 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
     expect(editable.focusNode.hasFocus, isFalse);
+
+    // Close overlay back to ExploreScreen; No Vendors Found remains top-aligned
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('No Vendors Found'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('No Vendors Found')).dy, lessThan(420));
   });
 }

@@ -13,6 +13,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/ui_states/ui_states.dart';
 import '../../../core/widgets/image_editor_screen.dart';
+import '../../../core/widgets/location_feedback.dart';
 import '../../../core/widgets/location_picker_sheet.dart';
 import '../../auth/views/login_screen.dart';
 import '../../help_policies/views/help_policies_screen.dart';
@@ -410,12 +411,17 @@ class _ProfileScreenState extends State<ProfileScreen> with AutomaticKeepAliveCl
                         iconColor: palette.onSurfaceVariant,
                         title: 'Help & Policies',
                         subtitle: 'Support & Terms',
-                        onTap: () {
-                          Navigator.of(context).push(
+                        onTap: () async {
+                          FocusManager.instance.primaryFocus?.unfocus();
+                          await Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (_) => const HelpPoliciesScreen(),
                             ),
                           );
+                          FocusManager.instance.primaryFocus?.unfocus();
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            FocusManager.instance.primaryFocus?.unfocus();
+                          });
                         },
                       ),
                       Divider(height: 1, thickness: 1, color: palette.outlineVariant),
@@ -680,6 +686,8 @@ class _ProfileScreenState extends State<ProfileScreen> with AutomaticKeepAliveCl
   }
 
   void _openLocationPicker(BuildContext context, String currentLocation) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final parentContext = context;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -687,14 +695,10 @@ class _ProfileScreenState extends State<ProfileScreen> with AutomaticKeepAliveCl
       builder: (context) => LocationPickerBottomSheet(
         currentSelection: currentLocation,
         onLocationSelected: (locationResult) {
-          AppStateScope.read(context).updateLocation(locationResult);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              backgroundColor: AppColors.darkPrimaryBurgundy,
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              content: Text('Location updated to ${locationResult.formattedAddress}'),
-            ),
+          AppStateScope.read(parentContext).updateLocation(locationResult);
+          showLocationUpdatedSnackBar(
+            parentContext,
+            message: 'Location updated to ${locationResult.formattedAddress}',
           );
         },
       ),
@@ -703,148 +707,18 @@ class _ProfileScreenState extends State<ProfileScreen> with AutomaticKeepAliveCl
 
   void _showEditProfileModal(BuildContext context) {
     final profile = AppStateScope.read(context).profile;
-    final nameController = TextEditingController(text: profile.name);
-    final emailController = TextEditingController(text: profile.email);
-    final formKey = GlobalKey<FormState>();
-
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) {
-        final isDark = Theme.of(context).brightness == Brightness.dark;
-        final bgSurface = isDark ? AppColors.darkSurface : AppColors.lightSurface;
-        final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
-
-        return Padding(
-          padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-          child: Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: bgSurface,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-            ),
-            child: Form(
-              key: formKey,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _SheetHandle(),
-                  const SizedBox(height: 18),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Edit Profile Details',
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.heading(context).copyWith(fontSize: 19),
-                        ),
-                      ),
-                      IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
-                    ],
-                  ),
-                  if (profile.userId.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: AppColors.accentGold.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppColors.accentGold.withValues(alpha: 0.3)),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Row(
-                            children: [
-                              const Icon(Icons.verified_user_outlined, size: 16, color: AppColors.accentGold),
-                              const SizedBox(width: 8),
-                              Text(
-                                'User ID: ${profile.userId}',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 0.5,
-                                  color: AppColors.accentGold,
-                                ),
-                              ),
-                            ],
-                          ),
-                          GestureDetector(
-                            onTap: () {
-                              Clipboard.setData(ClipboardData(text: profile.userId));
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text('User ID "${profile.userId}" copied!'),
-                                  behavior: SnackBarBehavior.floating,
-                                  duration: const Duration(seconds: 2),
-                                ),
-                              );
-                            },
-                            child: const Icon(Icons.copy_rounded, size: 14, color: AppColors.accentGold),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 16),
-                  _ProfileTextField(
-                    controller: nameController,
-                    label: 'Full Name',
-                    icon: Icons.person_outline_rounded,
-                    borderColor: borderColor,
-                    validatorText: 'Please enter your name',
-                  ),
-                  const SizedBox(height: 14),
-                  _ProfileTextField(
-                    controller: emailController,
-                    label: 'Email Address',
-                    icon: Icons.email_outlined,
-                    borderColor: borderColor,
-                    keyboardType: TextInputType.emailAddress,
-                    validatorText: 'Please enter email address',
-                  ),
-                  const SizedBox(height: 24),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        if (formKey.currentState!.validate()) {
-                          AppStateScope.read(context).updateProfile(
-                            name: nameController.text.trim(),
-                            email: emailController.text.trim(),
-                          );
-                          Navigator.pop(context);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              backgroundColor: AppColors.darkPrimaryBurgundy,
-                              behavior: SnackBarBehavior.floating,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                              content: const Text('Profile details updated successfully!'),
-                            ),
-                          );
-                        }
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryBurgundy,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                        elevation: 2,
-                      ),
-                      child: const Text('Save Changes', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
+      builder: (_) => _EditProfileModalSheet(
+        initialName: profile.name,
+        initialEmail: profile.email,
+        userId: profile.userId,
+      ),
+    ).whenComplete(() {
+      FocusManager.instance.primaryFocus?.unfocus();
+    });
   }
 
   void _showBookingHistoryModal(BuildContext context) {
@@ -1035,6 +909,183 @@ class _ProfileScreenState extends State<ProfileScreen> with AutomaticKeepAliveCl
           },
         );
       },
+    );
+  }
+}
+
+class _EditProfileModalSheet extends StatefulWidget {
+  final String initialName;
+  final String initialEmail;
+  final String userId;
+
+  const _EditProfileModalSheet({
+    required this.initialName,
+    required this.initialEmail,
+    required this.userId,
+  });
+
+  @override
+  State<_EditProfileModalSheet> createState() => _EditProfileModalSheetState();
+}
+
+class _EditProfileModalSheetState extends State<_EditProfileModalSheet> {
+  late final TextEditingController _nameController;
+  late final TextEditingController _emailController;
+  final _formKey = GlobalKey<FormState>();
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.initialName);
+    _emailController = TextEditingController(text: widget.initialEmail);
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgSurface = isDark ? AppColors.darkSurface : AppColors.lightSurface;
+    final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: bgSurface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _SheetHandle(),
+              const SizedBox(height: 18),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Edit Profile Details',
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.heading(context).copyWith(fontSize: 19),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () {
+                      FocusManager.instance.primaryFocus?.unfocus();
+                      Navigator.pop(context);
+                    },
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+              if (widget.userId.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: AppColors.accentGold.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.accentGold.withValues(alpha: 0.3)),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.verified_user_outlined, size: 16, color: AppColors.accentGold),
+                          const SizedBox(width: 8),
+                          Text(
+                            'User ID: ${widget.userId}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.5,
+                              color: AppColors.accentGold,
+                            ),
+                          ),
+                        ],
+                      ),
+                      GestureDetector(
+                        onTap: () {
+                          Clipboard.setData(ClipboardData(text: widget.userId));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('User ID "${widget.userId}" copied!'),
+                              behavior: SnackBarBehavior.floating,
+                              duration: const Duration(seconds: 2),
+                            ),
+                          );
+                        },
+                        child: const Icon(Icons.copy_rounded, size: 14, color: AppColors.accentGold),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 16),
+              _ProfileTextField(
+                controller: _nameController,
+                label: 'Full Name',
+                icon: Icons.person_outline_rounded,
+                borderColor: borderColor,
+                validatorText: 'Please enter your name',
+              ),
+              const SizedBox(height: 14),
+              _ProfileTextField(
+                controller: _emailController,
+                label: 'Email Address',
+                icon: Icons.email_outlined,
+                borderColor: borderColor,
+                keyboardType: TextInputType.emailAddress,
+                validatorText: 'Please enter email address',
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: ElevatedButton(
+                  onPressed: () {
+                    if (_formKey.currentState!.validate()) {
+                      AppStateScope.read(context).updateProfile(
+                        name: _nameController.text.trim(),
+                        email: _emailController.text.trim(),
+                      );
+                      FocusManager.instance.primaryFocus?.unfocus();
+                      Navigator.pop(context);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          backgroundColor: AppColors.darkPrimaryBurgundy,
+                          behavior: SnackBarBehavior.floating,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          content: const Text('Profile details updated successfully!'),
+                        ),
+                      );
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryBurgundy,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    elevation: 2,
+                  ),
+                  child: const Text('Save Changes', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -115,7 +115,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> with Widget
 
   void _onTabTapped(int index) {
     if (_currentIndex == index) return;
-    
+
+    // Clear focus so kept-alive offscreen inputs cannot trigger keyboard/crash on route pops.
+    FocusManager.instance.primaryFocus?.unfocus();
+
     setState(() {
       _currentIndex = index;
     });
@@ -141,19 +144,29 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> with Widget
     final activeColor = isDark ? const Color(0xFF0A0A0A) : AppColors.accentGold;
     final unselectedColor = Colors.white.withValues(alpha: 0.65);
 
-    return Scaffold(
-      resizeToAvoidBottomInset: false,
-      body: PageView(
-        controller: _pageController,
-        physics: const BouncingScrollPhysics(),
-        onPageChanged: (index) {
-          _syncBookings();
-          setState(() {
-            _currentIndex = index;
-          });
-        },
-        children: _screens,
-      ),
+    return PopScope(
+      canPop: _currentIndex == 0,
+      onPopInvokedWithResult: (didPop, result) {
+        FocusManager.instance.primaryFocus?.unfocus();
+        if (didPop) return;
+        if (_currentIndex != 0) {
+          _onTabTapped(0);
+        }
+      },
+      child: Scaffold(
+        resizeToAvoidBottomInset: false,
+        body: PageView(
+          controller: _pageController,
+          physics: const BouncingScrollPhysics(),
+          onPageChanged: (index) {
+            FocusManager.instance.primaryFocus?.unfocus();
+            _syncBookings();
+            setState(() {
+              _currentIndex = index;
+            });
+          },
+          children: _screens,
+        ),
 
       // Floating Premium Bottom Navigation Bar with Continuous Sliding Solid Burgundy Pill Indicator
       bottomNavigationBar: Builder(
@@ -227,6 +240,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> with Widget
             ),
           );
         },
+      ),
       ),
     );
   }

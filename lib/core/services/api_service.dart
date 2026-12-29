@@ -19,10 +19,14 @@ class _Transport {
 }
 
 class ApiService {
-  ApiService._();
+  ApiService._() : _client = http.Client();
+
+  @visibleForTesting
+  ApiService.withClient(http.Client client) : _client = client;
+
   static final ApiService instance = ApiService._();
 
-  final http.Client _client = http.Client();
+  final http.Client _client;
   static const Duration _timeout = Duration(seconds: 12);
   static const Duration slowRequestThreshold = Duration(seconds: 4);
   static const Duration _refreshSkew = Duration(seconds: 30);
@@ -213,7 +217,12 @@ class ApiService {
       );
       NetworkStateHandler.instance.setSlowNetwork(false);
       NetworkStateHandler.instance.setConnectivity(true);
-      return _handleResponse<T>(sent.response, fromJsonT, sessionExpired: sent.sessionExpired);
+      return _handleResponse<T>(
+        sent.response,
+        fromJsonT,
+        sessionExpired: sent.sessionExpired,
+        requiresAuth: requiresAuth,
+      );
     } on TimeoutException {
       debugPrint('[API GET Timeout] $url');
       NetworkStateHandler.instance.setSlowNetwork(false);
@@ -317,7 +326,12 @@ class ApiService {
 
       NetworkStateHandler.instance.setSlowNetwork(false);
       NetworkStateHandler.instance.setConnectivity(true);
-      return _handleResponse<T>(sent.response, fromJsonT, sessionExpired: sent.sessionExpired);
+      return _handleResponse<T>(
+        sent.response,
+        fromJsonT,
+        sessionExpired: sent.sessionExpired,
+        requiresAuth: requiresAuth,
+      );
     } on TimeoutException {
       debugPrint('[API POST Timeout] $url');
       NetworkStateHandler.instance.setSlowNetwork(false);
@@ -371,7 +385,12 @@ class ApiService {
 
       NetworkStateHandler.instance.setSlowNetwork(false);
       NetworkStateHandler.instance.setConnectivity(true);
-      return _handleResponse<T>(sent.response, fromJsonT, sessionExpired: sent.sessionExpired);
+      return _handleResponse<T>(
+        sent.response,
+        fromJsonT,
+        sessionExpired: sent.sessionExpired,
+        requiresAuth: requiresAuth,
+      );
     } on TimeoutException {
       debugPrint('[API PUT Timeout] $url');
       NetworkStateHandler.instance.setSlowNetwork(false);
@@ -414,7 +433,12 @@ class ApiService {
 
       NetworkStateHandler.instance.setSlowNetwork(false);
       NetworkStateHandler.instance.setConnectivity(true);
-      return _handleResponse<T>(sent.response, fromJsonT, sessionExpired: sent.sessionExpired);
+      return _handleResponse<T>(
+        sent.response,
+        fromJsonT,
+        sessionExpired: sent.sessionExpired,
+        requiresAuth: requiresAuth,
+      );
     } on TimeoutException {
       debugPrint('[API PATCH Timeout] $url');
       NetworkStateHandler.instance.setSlowNetwork(false);
@@ -448,7 +472,12 @@ class ApiService {
         call: (headers) => _client.delete(uri, headers: headers).timeout(_timeout),
       );
       NetworkStateHandler.instance.setConnectivity(true);
-      return _handleResponse<T>(sent.response, fromJsonT, sessionExpired: sent.sessionExpired);
+      return _handleResponse<T>(
+        sent.response,
+        fromJsonT,
+        sessionExpired: sent.sessionExpired,
+        requiresAuth: requiresAuth,
+      );
     } on TimeoutException {
       debugPrint('[API DELETE Timeout] $url');
       return ApiResponse<T>.fail('Connection timed out. Please try again.', 'Request Timeout', 408);
@@ -466,24 +495,35 @@ class ApiService {
     http.Response response,
     T Function(dynamic json)? fromJsonT, {
     bool sessionExpired = false,
+    bool requiresAuth = true,
   }) {
     debugPrint('[API Response ${response.statusCode}]');
 
-    // A 401 only ends the session after refresh was attempted and rejected.
+    // Only authenticated requests treat 401 as a session/refresh failure.
+    // Unauthenticated endpoints (e.g. login) return 401 with server validation messages.
     if (response.statusCode == 401) {
-      if (sessionExpired) {
-        NetworkStateHandler.instance.notifySessionExpired();
+      if (requiresAuth) {
+        if (sessionExpired) {
+          NetworkStateHandler.instance.notifySessionExpired();
+          return ApiResponse<T>.fail(
+            'Your session has expired. Please sign in again.',
+            'Session Expired',
+            401,
+          );
+        }
         return ApiResponse<T>.fail(
-          'Your session has expired. Please sign in again.',
-          'Session Expired',
+          'Could not refresh your session. Please try again.',
+          'Session Refresh Failed',
           401,
         );
       }
-      return ApiResponse<T>.fail(
-        'Could not refresh your session. Please try again.',
-        'Session Refresh Failed',
-        401,
-      );
+      if (response.body.isEmpty) {
+        return ApiResponse<T>.fail(
+          'Invalid credentials. Please try again.',
+          'Unauthorized',
+          401,
+        );
+      }
     }
 
     try {
