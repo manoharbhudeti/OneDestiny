@@ -420,15 +420,15 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
                           );
                         },
                         onBookNowTap: () async {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Booking requested for ${vendor.name}', style: snackBarTextStyle),
-                              duration: const Duration(seconds: 1),
-                              behavior: SnackBarBehavior.floating,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            ),
-                          );
-                          return ;
+                          // ScaffoldMessenger.of(context).showSnackBar(
+                          //   SnackBar(
+                          //     content: Text('Booking requested for ${vendor.name}', style: snackBarTextStyle),
+                          //     duration: const Duration(seconds: 1),
+                          //     behavior: SnackBarBehavior.floating,
+                          //     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          //   ),
+                          // );
+                          // return ;
                           if (vendor.hasActiveBooking) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
