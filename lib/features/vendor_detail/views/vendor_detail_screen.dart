@@ -239,6 +239,7 @@ class VendorDetailScreen extends StatelessWidget {
                       if (hasActiveBooking) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
+                            duration: const Duration(seconds: 2),
                             content: Text(
                               'A One booking request already exists with ${currentVendor.name} (${status ?? "Pending"}).',
                               style: AppTypography.description(context),

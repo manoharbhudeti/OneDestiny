@@ -44,6 +44,7 @@ class _AboutOneDestinyScreenState extends State<AboutOneDestinyScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
+          duration: const Duration(seconds: 2),
           content: Text('Could not open link: $urlString'),
           backgroundColor: AppColors.darkPrimaryBurgundy,
           behavior: SnackBarBehavior.floating,

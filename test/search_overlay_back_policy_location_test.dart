@@ -260,5 +260,12 @@ void main() {
     expect((darkDeco.border as Border).top.color, AppColors.accentGold);
     final darkText = tester.widget<Text>(find.text('Location updated to Hyderabad'));
     expect(darkText.style?.color, AppColors.accentGold);
+
+    // SnackBar uses 2-second duration and dismisses cleanly after 2 seconds
+    final snack = tester.widget<SnackBar>(find.byType(SnackBar));
+    expect(snack.duration, const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.text('Location updated to Hyderabad'), findsNothing);
   });
 }

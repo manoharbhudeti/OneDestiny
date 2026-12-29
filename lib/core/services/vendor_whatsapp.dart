@@ -34,7 +34,11 @@ Future<void> openVendorWhatsApp(BuildContext context, String vendorId) async {
     debugPrint('Vendor contact failed: ${error.runtimeType}');
   }
   if (context.mounted) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        duration: const Duration(seconds: 2),
+      ),
+    );
   }
 }

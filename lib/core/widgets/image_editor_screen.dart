@@ -87,7 +87,10 @@ class _ImageEditorScreenState extends State<ImageEditorScreen> {
     if (_isCropping) return;
     if (!_imageReady) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Wait for the photo to load or choose another image.')),
+        const SnackBar(
+          content: Text('Wait for the photo to load or choose another image.'),
+          duration: Duration(seconds: 2),
+        ),
       );
       return;
     }
@@ -108,7 +111,10 @@ class _ImageEditorScreenState extends State<ImageEditorScreen> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not save your profile photo. Please try again.')),
+          const SnackBar(
+            content: Text('Could not save your profile photo. Please try again.'),
+            duration: Duration(seconds: 2),
+          ),
         );
       }
     } finally {

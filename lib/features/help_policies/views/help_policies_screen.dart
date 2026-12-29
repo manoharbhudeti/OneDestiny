@@ -60,6 +60,7 @@ class _HelpPoliciesScreenState extends State<HelpPoliciesScreen> with SingleTick
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
+        duration: const Duration(seconds: 2),
         content: Text(message),
         backgroundColor: AppColors.darkPrimaryBurgundy,
         behavior: SnackBarBehavior.floating,
@@ -533,6 +534,7 @@ class _HelpPoliciesScreenState extends State<HelpPoliciesScreen> with SingleTick
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
+                  duration: Duration(seconds: 2),
                   content: Text('Opening Dispute Ticket Submission Form...'),
                   behavior: SnackBarBehavior.floating,
                 ),

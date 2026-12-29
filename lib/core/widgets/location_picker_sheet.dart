@@ -143,6 +143,7 @@ class _LocationPickerBottomSheetState extends State<LocationPickerBottomSheet> {
         if (closeOnSuccess) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
+              duration: Duration(seconds: 2),
               content: Text('Location permission denied. Please select a city manually.'),
             ),
           );

@@ -98,6 +98,7 @@ class _SessionsScreenState extends State<SessionsScreen> {
     if (res.success) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
+          duration: const Duration(seconds: 2),
           content: Text('Session for "$deviceName" revoked.'),
           backgroundColor: AppColors.success,
         ),
@@ -106,6 +107,7 @@ class _SessionsScreenState extends State<SessionsScreen> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
+          duration: const Duration(seconds: 2),
           content: Text(res.message.isNotEmpty ? res.message : 'Failed to revoke session.'),
           backgroundColor: AppColors.error,
         ),
@@ -149,6 +151,7 @@ class _SessionsScreenState extends State<SessionsScreen> {
     if (res.success) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
+          duration: Duration(seconds: 2),
           content: Text('All other active sessions have been logged out.'),
           backgroundColor: AppColors.success,
         ),
@@ -157,6 +160,7 @@ class _SessionsScreenState extends State<SessionsScreen> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
+          duration: const Duration(seconds: 2),
           content: Text(res.message.isNotEmpty ? res.message : 'Failed to revoke other sessions.'),
           backgroundColor: AppColors.error,
         ),

@@ -460,9 +460,12 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
               }
               Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(cancelled
-                    ? 'Booking request cancelled.'
-                    : 'Could not cancel this booking. Please check its status.')),
+                SnackBar(
+                  duration: const Duration(seconds: 2),
+                  content: Text(cancelled
+                      ? 'Booking request cancelled.'
+                      : 'Could not cancel this booking. Please check its status.'),
+                ),
               );
             },
             style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),

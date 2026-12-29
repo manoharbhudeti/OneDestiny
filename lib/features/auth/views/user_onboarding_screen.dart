@@ -88,6 +88,7 @@ class _UserOnboardingScreenState extends State<UserOnboardingScreen> {
         }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
+            duration: const Duration(seconds: 2),
             backgroundColor: AppColors.darkPrimaryBurgundy,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -118,6 +119,7 @@ class _UserOnboardingScreenState extends State<UserOnboardingScreen> {
   void _showSnack(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
+        duration: const Duration(seconds: 2),
         content: Text(message),
         backgroundColor: AppColors.primaryBurgundy,
         behavior: SnackBarBehavior.floating,

@@ -145,6 +145,7 @@ class _SignupScreenState extends State<SignupScreen> {
   void _showSnack(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
+        duration: const Duration(seconds: 2),
         content: Text(message),
         backgroundColor: AppColors.primaryBurgundy,
         behavior: SnackBarBehavior.floating,

@@ -49,6 +49,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                 appState.markAllNotificationsAsRead();
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
+                    duration: const Duration(seconds: 2),
                     backgroundColor: AppColors.darkPrimaryBurgundy,
                     behavior: SnackBarBehavior.floating,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

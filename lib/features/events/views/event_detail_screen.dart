@@ -558,6 +558,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     Navigator.pop(ctx);
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
+                        duration: const Duration(seconds: 2),
                         content: Text(
                           'Arrangement request submitted for ${widget.event.name}! A concierge manager will contact you shortly.',
                           style: AppTypography.description(context),

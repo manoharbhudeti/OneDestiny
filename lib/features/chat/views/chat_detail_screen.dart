@@ -63,7 +63,10 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       _messageController.text = text;
       _messageController.selection = TextSelection.collapsed(offset: text.length);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Message could not be sent. Please try again.')),
+        const SnackBar(
+          duration: Duration(seconds: 2),
+          content: Text('Message could not be sent. Please try again.'),
+        ),
       );
     } else {
       _seenCount = AppStateScope.read(context).messagesFor(widget.conversationId).length;
