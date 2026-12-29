@@ -49,6 +49,7 @@ class _PagedScrollViewState<T> extends State<PagedScrollView<T>> {
       onRefresh: widget.onRefresh ?? feed.refresh,
       child: CustomScrollView(
         controller: _scroll,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         physics: const AlwaysScrollableScrollPhysics(
             parent: BouncingScrollPhysics()),
         slivers: [
@@ -72,6 +73,11 @@ class _PagedScrollViewState<T> extends State<PagedScrollView<T>> {
                 ),
               ),
             ),
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: 20 + MediaQuery.viewInsetsOf(context).bottom,
+            ),
+          ),
         ],
       ),
     );

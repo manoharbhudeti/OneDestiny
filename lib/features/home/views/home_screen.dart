@@ -29,6 +29,20 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMixin {
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController.text = AppStateScope.read(context).homeSearchQuery;
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   @override
   bool get wantKeepAlive => true;
 
@@ -43,6 +57,8 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
       customColor: Theme.of(context).colorScheme.onInverseSurface,
     );
     final displayVendors = appState.filteredTrendingVendors;
+    final isSearchOrFilterActive =
+        appState.homeSearchQuery.trim().isNotEmpty || appState.isHomeFilterActive;
     final offers = appState.flashCards;
     final featured = {
       for (final vendor in [...appState.trendingVendors, ...appState.nearbyVendors])
@@ -60,80 +76,87 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
-      body: SafeArea(
-        top: false,
-        left: false,
-        right: false,
-        child: RefreshIndicator(
-          color: AppColors.accentGold,
-          backgroundColor: isDark ? AppColors.darkSurface : Colors.white,
-          onRefresh: () async {
-            await Future.wait([
-              appState.refreshHome(),
-              appState.refreshBookings(),
-              appState.refreshProfile(),
-            ]);
-          },
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-            padding: const EdgeInsets.only(bottom: 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              LuxuryHeader(
-                greeting: appState.greeting,
-                location: appState.activeLocation,
-                avatarUrl: appState.profile.avatarUrl,
-                onThemeToggle: () {
-                  widget.themeModeNotifier.value =
-                      isDark ? ThemeMode.light : ThemeMode.dark;
+      resizeToAvoidBottomInset: false,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          LuxuryHeader(
+            greeting: appState.greeting,
+            location: appState.activeLocation,
+            avatarUrl: appState.profile.avatarUrl,
+            onThemeToggle: () {
+              widget.themeModeNotifier.value =
+                  isDark ? ThemeMode.light : ThemeMode.dark;
+            },
+            onProfileTap: () {
+              widget.onNavigateToTab?.call(3);
+            },
+            onNavigateToTab: widget.onNavigateToTab,
+            onLocationChanged: appState.updateLocation,
+            bookingCount: appState.bookings.length,
+            savedVendorCount: appState.favoriteVendors.length,
+          ),
+          Expanded(
+            child: SafeArea(
+              top: false,
+              bottom: false,
+              left: false,
+              right: false,
+              child: RefreshIndicator(
+                color: AppColors.accentGold,
+                backgroundColor: isDark ? AppColors.darkSurface : Colors.white,
+                onRefresh: () async {
+                  await Future.wait([
+                    appState.refreshHome(),
+                    appState.refreshBookings(),
+                    appState.refreshProfile(),
+                  ]);
                 },
-                onProfileTap: () {
-                  widget.onNavigateToTab?.call(3);
-                },
-                onNavigateToTab: widget.onNavigateToTab,
-                onLocationChanged: appState.updateLocation,
-                bookingCount: appState.bookings.length,
-                savedVendorCount: appState.favoriteVendors.length,
-              ),
+                child: SingleChildScrollView(
+                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                  physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                  padding: EdgeInsets.only(bottom: 24 + MediaQuery.viewInsetsOf(context).bottom),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (NetworkStateHandler.instance.isSlowNetwork)
+                        SlowNetworkWidget.banner(
+                          onCancel: () => appState.refreshHome(),
+                        ),
 
-              if (NetworkStateHandler.instance.isSlowNetwork)
-                SlowNetworkWidget.banner(
-                  onCancel: () => appState.refreshHome(),
-                ),
+                      const SizedBox(height: 6),
 
-              const SizedBox(height: 6),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: CustomSearchBar(
+                          controller: _searchController,
+                          onChanged: appState.updateHomeSearch,
+                          isFilterActive: appState.isHomeFilterActive,
+                          onFilterTap: () => _openFilterSheet(context, appState),
+                        ),
+                      ),
 
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: CustomSearchBar(
-                  onChanged: appState.updateHomeSearch,
-                  isFilterActive: appState.isHomeFilterActive,
-                  onFilterTap: () => _openFilterSheet(context, appState),
-                ),
-              ),
-
-              if (cards.isNotEmpty) ...[
-                const SizedBox(height: 14),
-                AddCardsCarousel(
-                  key: ValueKey((offers.isNotEmpty, cards.length)),
-                  cards: cards,
-                  isVendorShowcase: offers.isEmpty,
-                  onCardTap: (card) {
-                    if (offers.isEmpty) {
-                      final vendor = featured[card.id];
-                      if (vendor == null) return;
-                      Navigator.of(context).push(MaterialPageRoute(
-                        builder: (_) => VendorDetailScreen(vendor: vendor),
-                      ));
-                    } else if (card.targetCategoryId != null) {
-                      appState.selectHomeCategory(card.targetCategoryId!);
-                    } else {
-                      widget.onNavigateToTab?.call(1);
-                    }
-                  },
-                ),
-              ],
+                      if (!isSearchOrFilterActive && cards.isNotEmpty) ...[
+                        const SizedBox(height: 14),
+                        AddCardsCarousel(
+                          key: ValueKey((offers.isNotEmpty, cards.length)),
+                          cards: cards,
+                          isVendorShowcase: offers.isEmpty,
+                          onCardTap: (card) {
+                            if (offers.isEmpty) {
+                              final vendor = featured[card.id];
+                              if (vendor == null) return;
+                              Navigator.of(context).push(MaterialPageRoute(
+                                builder: (_) => VendorDetailScreen(vendor: vendor),
+                              ));
+                            } else if (card.targetCategoryId != null) {
+                              appState.selectHomeCategory(card.targetCategoryId!);
+                            } else {
+                              widget.onNavigateToTab?.call(1);
+                            }
+                          },
+                        ),
+                      ],
 
               if (appState.categories.isNotEmpty) ...[
                 const SizedBox(height: 18),
@@ -215,7 +238,7 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
                 ),
               ],
 
-              if (appState.popularServices.isNotEmpty) ...[
+              if (!isSearchOrFilterActive && appState.popularServices.isNotEmpty) ...[
                 const SizedBox(height: 18),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -353,10 +376,15 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                   child: (appState.isHomeFilterActive || appState.homeSearchQuery.isNotEmpty)
                       ? NoSearchResultsWidget(
+                          centered: false,
                           searchQuery: appState.homeSearchQuery,
-                          onClearFilters: () => appState.resetHomeFilters(),
+                          onClearFilters: () {
+                            _searchController.clear();
+                            appState.resetHomeFilters(clearSearch: true);
+                          },
                         )
                       : EmptyStateWidget(
+                          centered: false,
                           title: 'No Vendors Available',
                           description: 'There are no active vendors in ${appState.activeLocation} for this category yet.',
                           icon: Icons.storefront_outlined,
@@ -427,6 +455,9 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
           ),
         ),
       ),
+    ),
+    ),
+    ],
     ),
   );
   }

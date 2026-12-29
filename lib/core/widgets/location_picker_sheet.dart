@@ -10,6 +10,7 @@ class LocationPickerBottomSheet extends StatefulWidget {
   final ValueChanged<LocationResult> onLocationSelected;
   final bool autoDetectCurrentLocation;
   final Future<LocationResult?> Function()? gpsFetcher;
+  final Future<LocationResult?>? initialGpsFuture;
 
   const LocationPickerBottomSheet({
     super.key,
@@ -17,6 +18,7 @@ class LocationPickerBottomSheet extends StatefulWidget {
     required this.onLocationSelected,
     this.autoDetectCurrentLocation = false,
     this.gpsFetcher,
+    this.initialGpsFuture,
   });
 
   @override
@@ -25,6 +27,7 @@ class LocationPickerBottomSheet extends StatefulWidget {
 
 class _LocationPickerBottomSheetState extends State<LocationPickerBottomSheet> {
   bool _isDetectingGps = false;
+  bool _consumedInitialFuture = false;
   String? _gpsCoordinatesText;
   LocationResult? _detectedGpsResult;
   String _searchQuery = '';
@@ -92,7 +95,15 @@ class _LocationPickerBottomSheetState extends State<LocationPickerBottomSheet> {
       _isDetectingGps = true;
     });
 
-    final result = await (widget.gpsFetcher?.call() ?? LocationService.getCurrentLocation());
+    final Future<LocationResult?> gpsFuture;
+    if (!_consumedInitialFuture && widget.initialGpsFuture != null) {
+      _consumedInitialFuture = true;
+      gpsFuture = widget.initialGpsFuture!;
+    } else {
+      gpsFuture = widget.gpsFetcher?.call() ?? LocationService.getCurrentLocation();
+    }
+
+    final result = await gpsFuture;
 
     if (mounted) {
       setState(() {
@@ -106,31 +117,36 @@ class _LocationPickerBottomSheetState extends State<LocationPickerBottomSheet> {
               'Lat: ${result.latitude.toStringAsFixed(4)}°, Lng: ${result.longitude.toStringAsFixed(4)}°';
         });
 
-        // Pass captured coordinates & location back
+        // Pass captured coordinates & location back immediately
         widget.onLocationSelected(result);
 
-        if (closeOnSuccess) {
-          Navigator.of(context).pop();
+        final shouldClose = closeOnSuccess || widget.autoDetectCurrentLocation;
+        if (shouldClose) {
+          if (Navigator.of(context).canPop()) {
+            Navigator.of(context).pop();
+          }
 
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              backgroundColor: AppColors.darkPrimaryBurgundy,
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              content: Row(
-                children: [
-                  const Icon(Icons.my_location_rounded, color: AppColors.accentGold, size: 20),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'GPS Location Updated: ${result.latitude.toStringAsFixed(4)}°, ${result.longitude.toStringAsFixed(4)}°',
-                      style: const TextStyle(color: Colors.white, fontSize: 13),
+          if (!widget.autoDetectCurrentLocation) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                backgroundColor: AppColors.darkPrimaryBurgundy,
+                behavior: SnackBarBehavior.floating,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                content: Row(
+                  children: [
+                    const Icon(Icons.my_location_rounded, color: AppColors.accentGold, size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'GPS Location Updated: ${result.latitude.toStringAsFixed(4)}°, ${result.longitude.toStringAsFixed(4)}°',
+                        style: const TextStyle(color: Colors.white, fontSize: 13),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          );
+            );
+          }
         }
       } else {
         setState(() {

@@ -256,6 +256,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
     await AuthSession.instance.rememberAfterOnboarding();
     if (!mounted) return;
     final appState = AppStateScope.read(context);
+    unawaited(appState.detectCurrentLocationOnLogin());
     if (!appState.hasSelectedLocation) {
       appState.requestFirstLoginLocationPrompt();
     }

@@ -44,7 +44,10 @@ class SkeletonLoaderCard extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: const [
-                      SkeletonBlock(width: 90, height: 12, borderRadius: 4),
+                      Flexible(
+                        child: SkeletonBlock(width: 90, height: 12, borderRadius: 4),
+                      ),
+                      SizedBox(width: 8),
                       SkeletonBlock(width: 45, height: 12, borderRadius: 4),
                     ],
                   ),

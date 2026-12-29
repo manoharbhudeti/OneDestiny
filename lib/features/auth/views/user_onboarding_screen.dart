@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/services/auth_session.dart';
 import '../../../core/state/app_state_scope.dart';
@@ -81,6 +82,7 @@ class _UserOnboardingScreenState extends State<UserOnboardingScreen> {
         await AuthSession.instance.rememberAfterOnboarding();
         if (!mounted) return;
         final appState = AppStateScope.read(context);
+        unawaited(appState.detectCurrentLocationOnLogin());
         if (!appState.hasSelectedLocation) {
           appState.requestFirstLoginLocationPrompt();
         }

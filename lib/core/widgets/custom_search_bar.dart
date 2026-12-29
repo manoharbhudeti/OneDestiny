@@ -4,14 +4,20 @@ import '../theme/app_typography.dart';
 
 class CustomSearchBar extends StatefulWidget {
   final TextEditingController? controller;
+  final FocusNode? focusNode;
   final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final TextInputAction textInputAction;
   final VoidCallback? onFilterTap;
   final bool isFilterActive;
 
   const CustomSearchBar({
     super.key,
     this.controller,
+    this.focusNode,
     this.onChanged,
+    this.onSubmitted,
+    this.textInputAction = TextInputAction.search,
     this.onFilterTap,
     this.isFilterActive = false,
   });
@@ -21,22 +27,45 @@ class CustomSearchBar extends StatefulWidget {
 }
 
 class _CustomSearchBarState extends State<CustomSearchBar> {
-  final FocusNode _focusNode = FocusNode();
+  FocusNode? _ownFocusNode;
   bool _isFocused = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _focusNode.addListener(() {
-      setState(() {
-        _isFocused = _focusNode.hasFocus;
-      });
+  FocusNode get _effectiveFocusNode => widget.focusNode ?? _ownFocusNode!;
+
+  void _onFocusChanged() {
+    if (!mounted) return;
+    setState(() {
+      _isFocused = _effectiveFocusNode.hasFocus;
     });
   }
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.focusNode == null) {
+      _ownFocusNode = FocusNode();
+    }
+    _effectiveFocusNode.addListener(_onFocusChanged);
+    _isFocused = _effectiveFocusNode.hasFocus;
+  }
+
+  @override
+  void didUpdateWidget(covariant CustomSearchBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.focusNode != widget.focusNode) {
+      (oldWidget.focusNode ?? _ownFocusNode)?.removeListener(_onFocusChanged);
+      if (widget.focusNode == null && _ownFocusNode == null) {
+        _ownFocusNode = FocusNode();
+      }
+      _effectiveFocusNode.addListener(_onFocusChanged);
+      _isFocused = _effectiveFocusNode.hasFocus;
+    }
+  }
+
+  @override
   void dispose() {
-    _focusNode.dispose();
+    _effectiveFocusNode.removeListener(_onFocusChanged);
+    _ownFocusNode?.dispose();
     super.dispose();
   }
 
@@ -84,9 +113,19 @@ class _CustomSearchBarState extends State<CustomSearchBar> {
           const SizedBox(width: 10),
           Expanded(
             child: TextField(
-              focusNode: _focusNode,
+              focusNode: _effectiveFocusNode,
               controller: widget.controller,
+              textInputAction: widget.textInputAction,
               onChanged: widget.onChanged,
+              onSubmitted: (value) {
+                _effectiveFocusNode.unfocus();
+                FocusManager.instance.primaryFocus?.unfocus();
+                widget.onSubmitted?.call(value);
+              },
+              onEditingComplete: () {
+                _effectiveFocusNode.unfocus();
+                FocusManager.instance.primaryFocus?.unfocus();
+              },
               style: AppTypography.description(context).copyWith(fontSize: 13),
               decoration: InputDecoration(
                 hintText: 'Search vendors, photographers, decorators...',

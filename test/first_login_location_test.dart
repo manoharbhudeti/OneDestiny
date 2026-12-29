@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -102,11 +103,13 @@ void main() {
     expect(captured, isNull);
   });
 
-  testWidgets('MainNavigationScreen automatically pops up Select Event Location on first login',
+  testWidgets(
+      'MainNavigationScreen shows location loader on login, closes popup automatically once fetched, and updates header immediately',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(430, 932));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
+    final gpsCompleter = Completer<LocationResult?>();
     final state = AppState(repository: MockAppRepository());
     addTearDown(state.dispose);
     state.requestFirstLoginLocationPrompt();
@@ -120,23 +123,34 @@ void main() {
         child: MaterialApp(
           home: MainNavigationScreen(
             themeModeNotifier: themeNotifier,
-            firstLoginGpsFetcher: () async => const LocationResult(
-              latitude: 17.385044,
-              longitude: 78.486671,
-              formattedAddress: 'Current Location (17.3850°, 78.4867°)',
-            ),
+            firstLoginGpsFetcher: () => gpsCompleter.future,
           ),
         ),
       ),
     );
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
 
+    // Popup and loading state appear while GPS fetch is in progress
     expect(find.text('Select Event Location'), findsOneWidget);
+    expect(find.text('Fetching GPS Coordinates...'), findsOneWidget);
+
+    // Complete location fetch
+    gpsCompleter.complete(
+      const LocationResult(
+        latitude: 17.385044,
+        longitude: 78.486671,
+        formattedAddress: 'Current Location (17.3850°, 78.4867°)',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Popup auto-closes and header updates immediately without page refresh
+    expect(find.text('Select Event Location'), findsNothing);
     expect(state.hasSelectedLocation, isTrue);
     expect(state.activeLatitude, 17.385044);
     expect(state.activeLongitude, 78.486671);
+    expect(find.text('Current Location (17.3850°, 78.4867°)'), findsOneWidget);
   });
 
   testWidgets('LoginScreen requires login and has no Continue as Guest option',

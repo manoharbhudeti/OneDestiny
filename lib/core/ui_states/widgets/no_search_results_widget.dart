@@ -14,6 +14,7 @@ class NoSearchResultsWidget extends StatelessWidget {
   final String clearFiltersLabel;
   final VoidCallback? onModifySearch;
   final String modifySearchLabel;
+  final bool centered;
 
   const NoSearchResultsWidget({
     super.key,
@@ -31,6 +32,7 @@ class NoSearchResultsWidget extends StatelessWidget {
     this.clearFiltersLabel = 'Clear All Filters',
     this.onModifySearch,
     this.modifySearchLabel = 'Modify Search',
+    this.centered = true,
   });
 
   /// Specialized for vendor application when no booking requests match filters.
@@ -51,14 +53,16 @@ class NoSearchResultsWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Center(
-      child: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.symmetric(
-          horizontal: UiStateStyle.defaultHorizontalPadding,
-          vertical: UiStateStyle.defaultVerticalPadding,
-        ),
-        child: Column(
+    final content = SingleChildScrollView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      physics: const BouncingScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(
+        UiStateStyle.defaultHorizontalPadding,
+        centered ? UiStateStyle.defaultVerticalPadding : 12,
+        UiStateStyle.defaultHorizontalPadding,
+        UiStateStyle.defaultVerticalPadding,
+      ),
+      child: Column(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -173,8 +177,10 @@ class NoSearchResultsWidget extends StatelessWidget {
             ],
           ],
         ),
-      ),
-    );
+      );
+    return centered
+        ? Center(child: content)
+        : Align(alignment: Alignment.topCenter, child: content);
   }
 }
 

@@ -56,12 +56,15 @@ class _ExploreScreenState extends State<ExploreScreen>
     return Scaffold(
       backgroundColor:
           isDark ? AppColors.darkBackground : AppColors.lightBackground,
+      resizeToAvoidBottomInset: false,
       appBar: AppBar(
         title: Text('Explore Vendors', style: AppTypography.heading(context)),
         centerTitle: false,
         backgroundColor: Colors.transparent,
       ),
       body: SafeArea(
+        top: false,
+        bottom: false,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Column(
@@ -177,6 +180,7 @@ class _ExploreScreenState extends State<ExploreScreen>
                       if (appState.isExploreFilterActive ||
                           appState.exploreSearchQuery.isNotEmpty) {
                         return NoSearchResultsWidget(
+                          centered: false,
                           searchQuery: appState.exploreSearchQuery,
                           onClearFilters: () {
                             _search.clear();
@@ -185,6 +189,7 @@ class _ExploreScreenState extends State<ExploreScreen>
                         );
                       }
                       return EmptyStateWidget(
+                        centered: false,
                         title: 'No Vendors Available',
                         description:
                             'There are no active vendors for this category in ${appState.activeLocation} yet.',

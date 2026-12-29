@@ -84,6 +84,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> with Widget
     final appState = AppStateScope.read(context);
     if (!appState.consumeFirstLoginLocationPrompt()) return;
 
+    final pendingFuture = appState.inFlightLoginLocationFuture ??
+        (widget.firstLoginGpsFetcher != null
+            ? appState.detectCurrentLocationOnLogin(
+                gpsFetcher: widget.firstLoginGpsFetcher,
+              )
+            : appState.detectCurrentLocationOnLogin());
+
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -92,6 +99,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> with Widget
         currentSelection: appState.activeLocation,
         autoDetectCurrentLocation: true,
         gpsFetcher: widget.firstLoginGpsFetcher,
+        initialGpsFuture: pendingFuture,
         onLocationSelected: appState.updateLocation,
       ),
     );
@@ -134,6 +142,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> with Widget
     final unselectedColor = Colors.white.withValues(alpha: 0.65);
 
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       body: PageView(
         controller: _pageController,
         physics: const BouncingScrollPhysics(),

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -224,6 +225,7 @@ class _LoginScreenState extends State<LoginScreen> {
       await AuthSession.instance.rememberAfterOnboarding();
       if (!mounted) return;
       final appState = AppStateScope.read(context);
+      unawaited(appState.detectCurrentLocationOnLogin());
       if (!appState.hasSelectedLocation) {
         appState.requestFirstLoginLocationPrompt();
       }

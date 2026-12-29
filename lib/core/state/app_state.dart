@@ -507,7 +507,11 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void resetHomeFilters() {
+  void resetHomeFilters({bool clearSearch = false}) {
+    if (clearSearch) {
+      _homeSearchQuery = '';
+      _homeSelectedCategoryId = 'all';
+    }
     _homeMinPrice = 0.0;
     _homeMaxPrice = 500000.0;
     _homeSortBy = 'popular';
@@ -723,6 +727,29 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<LocationResult?>? _loginLocationFuture;
+
+  Future<LocationResult?>? get inFlightLoginLocationFuture => _loginLocationFuture;
+
+  /// Fetches the user's current GPS location during login without blocking
+  /// navigation and updates the header immediately once resolved.
+  Future<LocationResult?> detectCurrentLocationOnLogin({
+    Future<LocationResult?> Function()? gpsFetcher,
+  }) {
+    if (_loginLocationFuture != null) return _loginLocationFuture!;
+    final future = (gpsFetcher?.call() ?? LocationService.getCurrentLocation())
+        .then<LocationResult?>((result) async {
+      if (result != null) {
+        await updateLocation(result);
+      }
+      return result;
+    }).catchError((Object _) => null).whenComplete(() {
+      _loginLocationFuture = null;
+    });
+    _loginLocationFuture = future;
+    return future;
+  }
+
   void requestFirstLoginLocationPrompt() {
     if (!hasSelectedLocation) {
       _pendingFirstLoginLocationPrompt = true;
@@ -747,6 +774,9 @@ class AppState extends ChangeNotifier {
     _isLoadingVendors = false;
     _locationSelected = false;
     _pendingFirstLoginLocationPrompt = false;
+    _loginLocationFuture = null;
+    _homeSearchQuery = '';
+    _exploreSearchQuery = '';
     _activeLocation = 'Select location';
     _activeLatitude = null;
     _activeLongitude = null;

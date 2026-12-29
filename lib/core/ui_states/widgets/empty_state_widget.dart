@@ -16,6 +16,7 @@ class EmptyStateWidget extends StatelessWidget {
   final VoidCallback? onSecondaryAction;
   final Color? accentColor;
   final EdgeInsetsGeometry padding;
+  final bool centered;
 
   const EmptyStateWidget({
     super.key,
@@ -28,6 +29,7 @@ class EmptyStateWidget extends StatelessWidget {
     this.secondaryActionLabel,
     this.onSecondaryAction,
     this.accentColor,
+    this.centered = true,
     this.padding = const EdgeInsets.symmetric(
       horizontal: UiStateStyle.defaultHorizontalPadding,
       vertical: UiStateStyle.defaultVerticalPadding,
@@ -100,11 +102,16 @@ class EmptyStateWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final effectiveAccent = accentColor ?? AppColors.accentGold;
 
-    return Center(
-      child: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        padding: padding,
-        child: Column(
+    final content = SingleChildScrollView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      physics: const BouncingScrollPhysics(),
+      padding: centered
+          ? padding
+          : const EdgeInsets.symmetric(
+              horizontal: UiStateStyle.defaultHorizontalPadding,
+              vertical: 12,
+            ),
+      child: Column(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -167,8 +174,10 @@ class EmptyStateWidget extends StatelessWidget {
             ],
           ],
         ),
-      ),
-    );
+      );
+    return centered
+        ? Center(child: content)
+        : Align(alignment: Alignment.topCenter, child: content);
   }
 }
 
